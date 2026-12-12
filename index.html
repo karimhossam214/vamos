@@ -316,6 +316,9 @@ header{position:relative;z-index:5}
   box-shadow:inset 0 0 0 1.5px var(--border)}
 .pin-btn.pinned{background:#dc2626;color:#fff;box-shadow:none}
 .pin-hint{font-size:12px;color:var(--dim);text-align:center;line-height:1.7;max-width:320px}
+@keyframes vamosGoalFlash{0%,100%{filter:brightness(1)}18%{filter:brightness(2.4) saturate(1.6)}36%{filter:brightness(1.05)}54%{filter:brightness(2.4) saturate(1.6)}72%{filter:brightness(1.1)}}
+.webpin-goal{animation:vamosGoalFlash .72s ease-in-out 1}
+@media (prefers-reduced-motion:reduce){.webpin-goal{animation:none;outline:3px solid #fbbf24;outline-offset:2px}}
 .tabs2{margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-radius:999px;background:var(--surface);padding:4px}
 .tab-btn{display:flex;align-items:center;justify-content:center;gap:4px;border-radius:999px;padding:10px 2px;
   font-size:13px;min-width:0;font-weight:700;color:var(--dim);min-height:44px;white-space:nowrap}
@@ -1630,7 +1633,7 @@ function pinCrestUrl(team){
 function togglePinMatch(screen){
   var bridge = pinBridge();
   var match = screen.match;
-  if (!bridge) return;
+  if (!bridge){ webTogglePin(screen); return; }
   if (state.pinnedMatchId === match.id){
     try{ bridge.unpinMatch(); }catch(e){}
     state.pinnedMatchId = null;
@@ -1673,6 +1676,202 @@ function togglePinMatch(screen){
   storeSet("vamos:pinnedMatchId",state.pinnedMatchId);
   renderPreservingScroll();
 }
+
+/* ---------- pin live score (web: Document PiP + in-page fallback) ---------- */
+var webPin = null;          /* {match,state,minute,homeScore,awayScore,scorer} */
+var webPinEl = null;
+var webPinWindow = null;
+var webPinTimer = null;
+var webPinFlashUntil = 0;
+function webPinSupported(){ return !!(window.documentPictureInPicture && documentPictureInPicture.requestWindow); }
+function webPinSnapshot(match,detail){
+  function team(t){ return {key:t.key,name:t.name,nameAr:t.nameAr,logoUrl:t.logoUrl||null,score:(t.score==null?null:t.score)}; }
+  return {
+    match:{id:match.id,league:match.league,leagueNameAr:match.leagueNameAr,kickoff:match.kickoff,
+      state:match.state,minute:match.minute||"",home:team(match.home),away:team(match.away)},
+    state: detail ? detail.state : match.state,
+    minute: (detail && detail.minute) || match.minute || "",
+    homeScore: detail && detail.homeScore!==null && detail.homeScore!==undefined ? detail.homeScore : match.home.score,
+    awayScore: detail && detail.awayScore!==null && detail.awayScore!==undefined ? detail.awayScore : match.away.score,
+    scorer: null
+  };
+}
+function webPinSave(){ storeSet("vamos:webPinned",webPin); }
+function webPinStatusText(){
+  if (!webPin) return "";
+  if (webPin.state==="post") return "انتهت";
+  if (webPin.state==="pre") return cairoTime(webPin.match.kickoff);
+  if (webPin.minute==="HT") return "استراحة";
+  return webPin.minute ? "لايف " + String(webPin.minute).replace("'","") + "'" : "لايف";
+}
+function webPinCrest(team){
+  var url = embeddedCrest(team) || crestSearchCache[team.key] || team.logoUrl || null;
+  if (url) return '<img src="'+esc(url)+'" alt="" width="26" height="26" style="width:26px;height:26px;object-fit:contain;flex-shrink:0" onerror="this.style.display=\'none\'">';
+  return '<span style="width:26px;height:26px;border-radius:50%;background:#334155;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0">'+esc(initialsOf(team.nameAr))+'</span>';
+}
+function webPinHTML(){
+  var m = webPin.match;
+  var live = webPin.state==="in";
+  var flash = Date.now() < webPinFlashUntil;
+  var score = (webPin.homeScore==null?0:webPin.homeScore) + " - " + (webPin.awayScore==null?0:webPin.awayScore);
+  if (webPin.state==="pre") score = cairoTime(m.kickoff);
+  return '<div dir="rtl" class="'+(flash?"webpin-goal":"")+'" style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;'
+    + 'background:'+(flash?"linear-gradient(135deg,#dc2626,#b45309)":"rgba(15,23,42,.96)")+';color:#fff;'
+    + 'box-shadow:0 10px 30px rgba(0,0,0,.55),inset 0 0 0 1.5px '+(live?"#dc2626":"#f59e0b")+';'
+    + 'font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;cursor:pointer;user-select:none;touch-action:none">'
+    + webPinCrest(m.home)
+    + '<span style="font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px">'+esc(m.home.nameAr)+'</span>'
+    + '<span style="text-align:center;flex-shrink:0"><span dir="rtl" style="display:block;font-weight:900;font-size:20px;color:#fbbf24;line-height:1.1">'+esc(score)+'</span>'
+    + '<span style="display:block;font-size:11px;font-weight:800;color:'+(live?"#f87171":"#cbd5e1")+'">'+esc(webPinStatusText())+'</span></span>'
+    + '<span style="font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px">'+esc(m.away.nameAr)+'</span>'
+    + webPinCrest(m.away)
+    + '<button type="button" data-webpin-close="1" aria-label="إلغاء التثبيت" style="margin-inline-start:2px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:15px;font-weight:900;cursor:pointer;flex-shrink:0">×</button>'
+    + '</div>'
+    + (webPin.scorer ? '<div dir="rtl" class="'+(flash?"webpin-goal":"")+'" style="margin-top:6px;padding:8px 12px;border-radius:12px;background:linear-gradient(135deg,#dc2626,#b45309);color:#fff;font-weight:900;font-size:15px;text-align:center;font-family:system-ui,Arial,sans-serif;box-shadow:0 8px 24px rgba(220,38,38,.5)">⚽ جووون! '+esc(webPin.scorer)+'</div>' : "");
+}
+function webPinRender(){
+  if (!webPin){ if (webPinEl){ webPinEl.remove(); webPinEl=null; } return; }
+  if (!webPinEl){
+    webPinEl = document.createElement("div");
+    webPinEl.id = "vamos-web-pin";
+    webPinEl.setAttribute("role","button");
+    webPinEl.setAttribute("aria-label","النتيجة المثبتة، دوس ترجع للماتش");
+    var pos = storeGet("vamos:webPinPos",null);
+    webPinEl.style.cssText = "position:fixed;z-index:99999;width:min(360px,calc(100vw - 24px));"
+      + (pos && typeof pos.left==="number" ? "left:"+pos.left+"px;top:"+pos.top+"px" : "inset-inline-end:12px;bottom:84px");
+    webPinEl.addEventListener("click",function(ev){
+      if (ev.target.closest("[data-webpin-close]")){ ev.stopPropagation(); webUnpin(); renderPreservingScroll(); return; }
+      if (webPinEl._dragged){ webPinEl._dragged=false; return; }
+      try{ window.focus(); }catch(e){}
+      if (webPin) window.__vamosOpenPinned(webPin.match.id,webPin.match.league);
+      /* snapshot fallback if registry has not loaded the match yet */
+      setTimeout(function(){
+        var top = state.stack[state.stack.length-1];
+        if (webPin && !(top && top.kind==="match" && top.match.id===webPin.match.id)) openMatch(webPin.match);
+      },300);
+    });
+    /* drag (in-page fallback only; PiP window is moved by the OS) */
+    webPinEl.addEventListener("pointerdown",function(ev){
+      if (webPinWindow || ev.target.closest("[data-webpin-close]")) return;
+      var startX=ev.clientX,startY=ev.clientY,rect=webPinEl.getBoundingClientRect(),moved=false;
+      function move(e2){
+        var dx=e2.clientX-startX,dy=e2.clientY-startY;
+        if (Math.abs(dx)+Math.abs(dy)>6) moved=true;
+        if (!moved) return;
+        var left=Math.max(4,Math.min(window.innerWidth-rect.width-4,rect.left+dx));
+        var top=Math.max(4,Math.min(window.innerHeight-rect.height-4,rect.top+dy));
+        webPinEl.style.left=left+"px"; webPinEl.style.top=top+"px";
+        webPinEl.style.right="auto"; webPinEl.style.bottom="auto";
+        webPinEl._pos={left:left,top:top};
+      }
+      function up(){
+        document.removeEventListener("pointermove",move);
+        document.removeEventListener("pointerup",up);
+        if (moved){ webPinEl._dragged=true; if (webPinEl._pos) storeSet("vamos:webPinPos",webPinEl._pos); }
+      }
+      document.addEventListener("pointermove",move);
+      document.addEventListener("pointerup",up);
+    });
+    document.body.appendChild(webPinEl);
+  }
+  webPinEl.innerHTML = webPinHTML();
+}
+function webPinPoll(){
+  if (!webPin || webPin.state==="post") return;
+  fetchMatchDetail(webPin.match).then(function(detail){
+    if (!webPin) return;
+    var oldTotal = (webPin.homeScore||0)+(webPin.awayScore||0);
+    var newTotal = (detail.homeScore||0)+(detail.awayScore||0);
+    webPin.state = detail.state;
+    webPin.minute = detail.minute || webPin.minute;
+    if (detail.homeScore!==null && detail.homeScore!==undefined) webPin.homeScore = detail.homeScore;
+    if (detail.awayScore!==null && detail.awayScore!==undefined) webPin.awayScore = detail.awayScore;
+    if (newTotal > oldTotal){
+      var goals = (detail.events||[]).filter(function(e){ return e.kind==="goal"||e.kind==="penalty-goal"||e.kind==="own-goal"; });
+      var last = goals[goals.length-1];
+      webPin.scorer = last && last.player ? last.player + (last.minute ? " " + last.minute : "") : "";
+      var reduceMotion = false;
+      try{ reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+      /* strong short flash: two quick pulses over ~0.72s; reduced-motion gets a steady highlight instead */
+      webPinFlashUntil = Date.now() + (reduceMotion ? 3000 : 720);
+      setTimeout(function(){ if (webPin) webPinRender(); }, reduceMotion ? 3100 : 760);
+      setTimeout(function(){ if (webPin){ webPin.scorer=null; webPinRender(); } },12000);
+    }
+    webPinSave();
+    webPinRender();
+  }).catch(function(){ /* keep last score, retry next poll */ });
+}
+function webPinStartPolling(){
+  if (webPinTimer) clearInterval(webPinTimer);
+  webPinTimer = setInterval(webPinPoll,30000);
+}
+function webUnpin(){
+  webPin = null;
+  webPinSave();
+  state.pinnedMatchId = null;
+  state.pinHint = null;
+  storeSet("vamos:pinnedMatchId",null);
+  if (webPinTimer){ clearInterval(webPinTimer); webPinTimer=null; }
+  if (webPinWindow){ try{ webPinWindow.close(); }catch(e){} webPinWindow=null; }
+  webPinRender();
+}
+function webTogglePin(screen){
+  var match = screen.match;
+  if (webPin && webPin.match.id === match.id){ webUnpin(); renderPreservingScroll(); return; }
+  webPin = webPinSnapshot(match,screen.detail);
+  state.pinnedMatchId = match.id;
+  storeSet("vamos:pinnedMatchId",match.id);
+  webPinSave();
+  webPinRender();
+  webPinStartPolling();
+  webPinPoll();
+  if (webPinSupported()){
+    state.pinHint = "النتيجة مثبتة في نافذة صغيرة هتفضل باينة فوق الشاشة حتى لو خرجت من التبويب. دوس عليها ترجع للماتش، أو دوس × تشيلها.";
+    documentPictureInPicture.requestWindow({width:380,height:120}).then(function(pip){
+      if (!webPin){ try{ pip.close(); }catch(e){} return; }
+      webPinWindow = pip;
+      pip.document.body.style.cssText = "margin:0;padding:8px;background:#0b1120;box-sizing:border-box";
+      pip.document.title = "VAMOS";
+      var pipStyle = pip.document.createElement("style");
+      pipStyle.textContent = "@keyframes vamosGoalFlash{0%,100%{filter:brightness(1)}18%{filter:brightness(2.4) saturate(1.6)}36%{filter:brightness(1.05)}54%{filter:brightness(2.4) saturate(1.6)}72%{filter:brightness(1.1)}}"
+        + ".webpin-goal{animation:vamosGoalFlash .72s ease-in-out 1}"
+        + "@media (prefers-reduced-motion:reduce){.webpin-goal{animation:none;outline:3px solid #fbbf24;outline-offset:2px}}";
+      pip.document.head.appendChild(pipStyle);
+      if (webPinEl){
+        webPinEl.style.position="static"; webPinEl.style.width="100%";
+        pip.document.body.appendChild(webPinEl);
+      }
+      pip.addEventListener("pagehide",function(){
+        webPinWindow = null;
+        if (webPin && webPinEl){
+          webPinEl.style.position="fixed"; webPinEl.style.width="min(360px,calc(100vw - 24px))";
+          webPinEl.style.insetInlineEnd="12px"; webPinEl.style.bottom="84px";
+          webPinEl.style.left="auto"; webPinEl.style.top="auto";
+          document.body.appendChild(webPinEl);
+          webPinRender();
+        }
+      });
+    }).catch(function(){
+      state.pinHint = "النتيجة مثبتة جوه الصفحة، تقدر تسحبها لمكانها اللي يعجبك، ودوس عليها ترجع للماتش، أو دوس × تشيلها.";
+      renderPreservingScroll();
+    });
+  } else {
+    state.pinHint = "متصفحك مش بيدعم النافذة العائمة بره التبويب، فالنتيجة هتفضل مثبتة جوه الصفحة وتقدر تسحبها لمكانها اللي يعجبك.";
+  }
+  renderPreservingScroll();
+}
+function webPinRestore(){
+  if (pinBridge()) return;
+  var saved = storeGet("vamos:webPinned",null);
+  if (saved && saved.match && saved.match.id){
+    webPin = saved;
+    state.pinnedMatchId = saved.match.id;
+    webPinRender();
+    webPinStartPolling();
+    webPinPoll();
+  }
+}
+
 function prefRank(pref){ return pref==="favorite" ? 0 : pref==="deprioritized" ? 2 : 1; }
 function isStandalone(){
   return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
@@ -4916,7 +5115,7 @@ function matchScreenHTML(screen){
     + '<p class="hero-meta"><span>'+esc(kickoffLabel)+' · '+esc(cairoTime(match.kickoff))+'</span>'
     + (venue ? '<span class="venue" dir="auto">'+icon("pin",12)+esc(venue)+'</span>' : "")
     + '</p>';
-  if (st !== "post" && pinBridge()){
+  if (st !== "post"){
     var isPinned = state.pinnedMatchId === match.id;
     html += '<div class="pin-row">'
       + '<button type="button" class="pin-btn'+(isPinned ? " pinned" : "")
@@ -6027,6 +6226,7 @@ window.addEventListener("online",function(){
 
 /* ---------- go ---------- */
 render();
+webPinRestore();
 loadWindow(false);
 </script>
 </body>
