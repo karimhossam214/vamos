@@ -1715,19 +1715,21 @@ function webPinHTML(){
   var flash = Date.now() < webPinFlashUntil;
   var score = (webPin.homeScore==null?0:webPin.homeScore) + " - " + (webPin.awayScore==null?0:webPin.awayScore);
   if (webPin.state==="pre") score = cairoTime(m.kickoff);
-  return '<div dir="rtl" class="'+(flash?"webpin-goal":"")+'" style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;'
+  return '<div dir="rtl" class="'+(flash?"webpin-goal":"")+'" style="display:flex;flex-direction:column;justify-content:center;width:100%;height:100%;min-height:64px;box-sizing:border-box;padding:8px 10px;border-radius:16px;'
     + 'background:'+(flash?"linear-gradient(135deg,#dc2626,#b45309)":"rgba(15,23,42,.96)")+';color:#fff;'
     + 'box-shadow:0 10px 30px rgba(0,0,0,.55),inset 0 0 0 1.5px '+(live?"#dc2626":"#f59e0b")+';'
     + 'font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;cursor:pointer;user-select:none;touch-action:none">'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;flex:1;min-height:0">'
     + webPinCrest(m.home)
-    + '<span style="font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px">'+esc(m.home.nameAr)+'</span>'
+    + '<span style="flex:1;min-width:0;text-align:center;font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(m.home.nameAr)+'</span>'
     + '<span style="text-align:center;flex-shrink:0"><span dir="rtl" style="display:block;font-weight:900;font-size:20px;color:#fbbf24;line-height:1.1">'+esc(score)+'</span>'
     + '<span style="display:block;font-size:11px;font-weight:800;color:'+(live?"#f87171":"#cbd5e1")+'">'+esc(webPinStatusText())+'</span></span>'
-    + '<span style="font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px">'+esc(m.away.nameAr)+'</span>'
+    + '<span style="flex:1;min-width:0;text-align:center;font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(m.away.nameAr)+'</span>'
     + webPinCrest(m.away)
-    + '<button type="button" data-webpin-close="1" aria-label="إلغاء التثبيت" style="margin-inline-start:2px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:15px;font-weight:900;cursor:pointer;flex-shrink:0">×</button>'
+    + '<button type="button" data-webpin-close="1" aria-label="إلغاء التثبيت" style="width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:15px;font-weight:900;cursor:pointer;flex-shrink:0">×</button>'
     + '</div>'
-    + (webPin.scorer ? '<div dir="rtl" class="'+(flash?"webpin-goal":"")+'" style="margin-top:6px;padding:8px 12px;border-radius:12px;background:linear-gradient(135deg,#dc2626,#b45309);color:#fff;font-weight:900;font-size:15px;text-align:center;font-family:system-ui,Arial,sans-serif;box-shadow:0 8px 24px rgba(220,38,38,.5)">⚽ جووون! '+esc(webPin.scorer)+'</div>' : "");
+    + (webPin.scorer ? '<div dir="rtl" class="'+(flash?"webpin-goal":"")+'" style="margin-top:5px;padding:5px 10px;border-radius:12px;background:linear-gradient(135deg,#dc2626,#b45309);color:#fff;font-weight:900;font-size:15px;text-align:center;font-family:system-ui,Arial,sans-serif;box-shadow:0 8px 24px rgba(220,38,38,.5)">⚽ جووون! '+esc(webPin.scorer)+'</div>' : "")
+    + '</div>';
 }
 function webPinRender(){
   if (!webPin){ if (webPinEl){ webPinEl.remove(); webPinEl=null; } return; }
@@ -1737,7 +1739,7 @@ function webPinRender(){
     webPinEl.setAttribute("role","button");
     webPinEl.setAttribute("aria-label","النتيجة المثبتة، دوس ترجع للماتش");
     var pos = storeGet("vamos:webPinPos",null);
-    webPinEl.style.cssText = "position:fixed;z-index:99999;width:min(360px,calc(100vw - 24px));"
+    webPinEl.style.cssText = "position:fixed;z-index:99999;width:min(340px,calc(100vw - 24px));"
       + (pos && typeof pos.left==="number" ? "left:"+pos.left+"px;top:"+pos.top+"px" : "inset-inline-end:12px;bottom:84px");
     webPinEl.addEventListener("click",function(ev){
       if (ev.target.closest("[data-webpin-close]")){ ev.stopPropagation(); webUnpin(); renderPreservingScroll(); return; }
@@ -1827,10 +1829,11 @@ function webTogglePin(screen){
   webPinPoll();
   if (webPinSupported()){
     state.pinHint = "النتيجة مثبتة في نافذة صغيرة هتفضل باينة فوق الشاشة حتى لو خرجت من التبويب. دوس عليها ترجع للماتش، أو دوس × تشيلها.";
-    documentPictureInPicture.requestWindow({width:380,height:120}).then(function(pip){
+    documentPictureInPicture.requestWindow({width:340,height:96}).then(function(pip){
       if (!webPin){ try{ pip.close(); }catch(e){} return; }
       webPinWindow = pip;
-      pip.document.body.style.cssText = "margin:0;padding:8px;background:#0b1120;box-sizing:border-box";
+      pip.document.documentElement.style.cssText = "margin:0;padding:0;height:100%;background:#0f172a";
+      pip.document.body.style.cssText = "margin:0;padding:0;height:100%;background:#0f172a;box-sizing:border-box;overflow:hidden";
       pip.document.title = "VAMOS";
       var pipStyle = pip.document.createElement("style");
       pipStyle.textContent = "@keyframes vamosGoalFlash{0%,100%{filter:brightness(1)}18%{filter:brightness(2.4) saturate(1.6)}36%{filter:brightness(1.05)}54%{filter:brightness(2.4) saturate(1.6)}72%{filter:brightness(1.1)}}"
@@ -1838,13 +1841,13 @@ function webTogglePin(screen){
         + "@media (prefers-reduced-motion:reduce){.webpin-goal{animation:none;outline:3px solid #fbbf24;outline-offset:2px}}";
       pip.document.head.appendChild(pipStyle);
       if (webPinEl){
-        webPinEl.style.position="static"; webPinEl.style.width="100%";
+        webPinEl.style.position="static"; webPinEl.style.width="100%"; webPinEl.style.height="100%";
         pip.document.body.appendChild(webPinEl);
       }
       pip.addEventListener("pagehide",function(){
         webPinWindow = null;
         if (webPin && webPinEl){
-          webPinEl.style.position="fixed"; webPinEl.style.width="min(360px,calc(100vw - 24px))";
+          webPinEl.style.position="fixed"; webPinEl.style.width="min(340px,calc(100vw - 24px))"; webPinEl.style.height="auto";
           webPinEl.style.insetInlineEnd="12px"; webPinEl.style.bottom="84px";
           webPinEl.style.left="auto"; webPinEl.style.top="auto";
           document.body.appendChild(webPinEl);
