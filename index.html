@@ -136,21 +136,29 @@ a{color:inherit}
 /* header — VAMOS lamp wordmark: gold letters lighting up the app */
 header{position:relative;z-index:5}
 .lamp{display:block;position:relative;width:min(540px,calc(100% + 24px));margin:-6px -12px 0}
-.lamp-halo{position:absolute;inset:-30% -12% -2%;z-index:0;pointer-events:none;
-  background:radial-gradient(ellipse 64% 62% at 50% 46%,rgba(255,214,95,.55),rgba(245,180,35,.30) 40%,rgba(232,169,28,.12) 60%,transparent 76%);
-  filter:blur(8px);mix-blend-mode:screen;transform-origin:50% 46%;animation:lamp-glow 4.8s ease-in-out infinite;will-change:opacity,transform}
+.lamp-halo{position:absolute;inset:-55% -28% -30%;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 46% 44% at 50% 46%,rgba(255,214,95,.55),rgba(245,180,35,.28) 38%,rgba(232,169,28,.10) 58%,transparent 72%);
+  -webkit-mask-image:radial-gradient(ellipse 62% 60% at 50% 46%,#000 42%,transparent 78%);
+  mask-image:radial-gradient(ellipse 62% 60% at 50% 46%,#000 42%,transparent 78%);
+  filter:blur(18px);mix-blend-mode:screen;transform-origin:50% 46%;animation:lamp-glow 4.8s ease-in-out infinite;will-change:opacity,transform}
 .wordmark{position:relative;z-index:2;display:block;width:100%;height:auto;
-  mix-blend-mode:screen;animation:lamp-breathe 4.8s ease-in-out infinite;will-change:filter}
+  mix-blend-mode:screen;animation:lamp-breathe 4.8s ease-in-out infinite;will-change:filter;
+  /* feather the artwork's own edges so no rectangle shows against the dark bg */
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent),linear-gradient(to bottom,transparent,#000 9%,#000 88%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent),linear-gradient(to bottom,transparent,#000 9%,#000 88%,transparent);
+  mask-composite:intersect}
 /* artistic sparkles twinkling on the crown (left) and stars (right) */
 .lamp::before,.lamp::after{content:"✦";position:absolute;z-index:4;pointer-events:none;color:#ffe9a8;
   text-shadow:0 0 6px rgba(255,205,80,.95),0 0 16px rgba(245,180,35,.8),0 0 30px rgba(232,169,28,.55);
   mix-blend-mode:screen;opacity:0}
 .lamp::before{left:24%;top:2%;font-size:clamp(14px,3.4vw,22px);animation:lamp-twinkle 4.8s ease-in-out infinite}
 .lamp::after{right:20%;top:0;font-size:clamp(11px,2.8vw,18px);animation:lamp-twinkle 4.8s ease-in-out 1.6s infinite}
-.lamp-spill{position:absolute;left:-14%;right:-14%;top:56%;height:300px;z-index:3;pointer-events:none;
-  background:radial-gradient(ellipse 74% 100% at 50% 0%,rgba(255,205,80,.34),rgba(245,180,35,.16) 42%,rgba(232,169,28,.05) 64%,transparent 78%),
-    linear-gradient(to bottom,rgba(255,195,65,.16),transparent 82%);
-  mix-blend-mode:screen;filter:blur(3px);animation:lamp-spill-pulse 4.8s ease-in-out infinite;will-change:opacity}
+.lamp-spill{position:absolute;left:-30%;right:-30%;top:34%;height:380px;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse 52% 72% at 50% 18%,rgba(255,205,80,.32),rgba(245,180,35,.15) 40%,rgba(232,169,28,.05) 60%,transparent 74%);
+  -webkit-mask-image:radial-gradient(ellipse 66% 82% at 50% 22%,#000 36%,transparent 76%);
+  mask-image:radial-gradient(ellipse 66% 82% at 50% 22%,#000 36%,transparent 76%);
+  mix-blend-mode:screen;filter:blur(12px);animation:lamp-spill-pulse 4.8s ease-in-out infinite;will-change:opacity}
 /* lamp warming up: clearly dims, then glows bright and warm, twice per cycle */
 @keyframes lamp-breathe{
   0%,100%{filter:brightness(.84) saturate(.92) drop-shadow(0 0 2px rgba(232,169,28,.25))}
