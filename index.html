@@ -136,17 +136,41 @@ a{color:inherit}
 /* header — VAMOS lamp wordmark: gold letters lighting up the app */
 header{position:relative;z-index:5}
 .lamp{display:block;position:relative;width:min(540px,calc(100% + 24px));margin:-6px -12px 0}
-.lamp-halo{position:absolute;inset:-22% -8% 2%;z-index:0;pointer-events:none;
-  background:radial-gradient(ellipse 62% 60% at 50% 46%,rgba(255,205,80,.32),rgba(232,169,28,.15) 42%,rgba(232,169,28,.05) 62%,transparent 74%);
-  filter:blur(6px);mix-blend-mode:screen;animation:lamp-glow 6s ease-in-out infinite}
+.lamp-halo{position:absolute;inset:-30% -12% -2%;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 64% 62% at 50% 46%,rgba(255,214,95,.55),rgba(245,180,35,.30) 40%,rgba(232,169,28,.12) 60%,transparent 76%);
+  filter:blur(8px);mix-blend-mode:screen;transform-origin:50% 46%;animation:lamp-glow 4.8s ease-in-out infinite;will-change:opacity,transform}
 .wordmark{position:relative;z-index:2;display:block;width:100%;height:auto;
-  mix-blend-mode:screen;animation:lamp-breathe 6s ease-in-out infinite}
-.lamp-spill{position:absolute;left:-10%;right:-10%;top:58%;height:250px;z-index:3;pointer-events:none;
-  background:radial-gradient(ellipse 72% 100% at 50% 0%,rgba(255,200,70,.17),rgba(232,169,28,.07) 45%,transparent 72%),
-    linear-gradient(to bottom,rgba(255,190,60,.08),transparent 80%);
-  mix-blend-mode:screen;filter:blur(2px);animation:lamp-glow 6s ease-in-out infinite}
-@keyframes lamp-glow{0%,100%{opacity:.82}45%{opacity:1}54%{opacity:.92}62%{opacity:1}}
-@keyframes lamp-breathe{0%,100%{filter:brightness(1)}45%{filter:brightness(1.07)}54%{filter:brightness(1.02)}62%{filter:brightness(1.07)}}
+  mix-blend-mode:screen;animation:lamp-breathe 4.8s ease-in-out infinite;will-change:filter}
+/* artistic sparkles twinkling on the crown (left) and stars (right) */
+.lamp::before,.lamp::after{content:"✦";position:absolute;z-index:4;pointer-events:none;color:#ffe9a8;
+  text-shadow:0 0 6px rgba(255,205,80,.95),0 0 16px rgba(245,180,35,.8),0 0 30px rgba(232,169,28,.55);
+  mix-blend-mode:screen;opacity:0}
+.lamp::before{left:24%;top:2%;font-size:clamp(14px,3.4vw,22px);animation:lamp-twinkle 4.8s ease-in-out infinite}
+.lamp::after{right:20%;top:0;font-size:clamp(11px,2.8vw,18px);animation:lamp-twinkle 4.8s ease-in-out 1.6s infinite}
+.lamp-spill{position:absolute;left:-14%;right:-14%;top:56%;height:300px;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse 74% 100% at 50% 0%,rgba(255,205,80,.34),rgba(245,180,35,.16) 42%,rgba(232,169,28,.05) 64%,transparent 78%),
+    linear-gradient(to bottom,rgba(255,195,65,.16),transparent 82%);
+  mix-blend-mode:screen;filter:blur(3px);animation:lamp-spill-pulse 4.8s ease-in-out infinite;will-change:opacity}
+/* lamp warming up: clearly dims, then glows bright and warm, twice per cycle */
+@keyframes lamp-breathe{
+  0%,100%{filter:brightness(.84) saturate(.92) drop-shadow(0 0 2px rgba(232,169,28,.25))}
+  38%{filter:brightness(1.24) saturate(1.28) drop-shadow(0 0 14px rgba(255,205,80,.75))}
+  52%{filter:brightness(1.02) saturate(1.05) drop-shadow(0 0 5px rgba(245,180,35,.4))}
+  68%{filter:brightness(1.18) saturate(1.22) drop-shadow(0 0 11px rgba(255,205,80,.65))}}
+@keyframes lamp-glow{
+  0%,100%{opacity:.38;transform:scale(.96)}
+  38%{opacity:1;transform:scale(1.07)}
+  52%{opacity:.62;transform:scale(1)}
+  68%{opacity:.92;transform:scale(1.05)}}
+@keyframes lamp-spill-pulse{
+  0%,100%{opacity:.35}
+  38%{opacity:1}
+  52%{opacity:.58}
+  68%{opacity:.9}}
+@keyframes lamp-twinkle{
+  0%,55%,100%{opacity:0;transform:scale(.5) rotate(0deg)}
+  38%{opacity:1;transform:scale(1.25) rotate(35deg)}
+  46%{opacity:.35;transform:scale(.8) rotate(55deg)}}
 .icon-btn{display:flex;align-items:center;justify-content:center;width:42px;min-height:46px;flex-shrink:0;border-radius:var(--radius);background:var(--surface);color:var(--dim);transition:color .15s,background .15s}
 .icon-btn:hover{color:var(--text)}
 .icon-btn.active{background:var(--accent);color:var(--on-accent)}
@@ -156,7 +180,7 @@ header{position:relative;z-index:5}
 @keyframes vamos-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
 .live-dot{display:inline-block;width:6px;height:6px;border-radius:999px;background:#fff;animation:vamos-pulse 1.4s ease-in-out infinite}
 .live-dot.red{background:var(--live)}
-@media (prefers-reduced-motion:reduce){.live-dot,.spin,.lamp-halo,.lamp-spill,.wordmark{animation:none}}
+@media (prefers-reduced-motion:reduce){.live-dot,.spin,.lamp-halo,.lamp-spill,.wordmark,.lamp::before,.lamp::after{animation:none}.lamp::before,.lamp::after{opacity:.7}}
 /* search */
 .search-box{position:relative;margin-top:12px}
 /* universal search results */
