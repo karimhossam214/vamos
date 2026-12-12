@@ -621,7 +621,7 @@ button.pitch-player{min-height:0;background:none}
 button.bench-row{width:100%;text-align:inherit}
 .pp-hero{text-align:center;padding:26px 16px 20px}
 .pp-photo{width:118px;height:118px;border-radius:50%;object-fit:cover;background:var(--surface-2);border:3px solid var(--accent);margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;overflow:hidden}
-.pp-photo img{width:100%;height:100%;object-fit:cover}
+.pp-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pp-name{font-size:26px;font-weight:800;margin:14px 0 4px;overflow-wrap:anywhere}
 .pp-sub{color:var(--dim);font-size:14px;margin:0}
 .pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
@@ -4302,17 +4302,23 @@ function playerImgSrc(player){
     || EMBEDDED_PLAYER_IMGS["name:"+normPlayerName(player.name)];
   if (embedded) return embedded;
   var cached = playerImgCache[playerImgKey(player)];
-  if (cached && cached.url && cached.ts && Date.now()-cached.ts < 30*24*3600*1000) return cached.url;
-  return player.headshot;
+  if (cached && cached.url && cached.ts && Date.now()-cached.ts < 30*24*3600*1000
+      && !/a\.espncdn\.com\/i\/headshots\/soccer\//.test(cached.url)) return cached.url;
+  /* ESPN has no soccer headshots at the fabricated CDN pattern (404 for
+     every player, incl. Ronaldo/Yamal) — never render it; the lookup
+     chain below supplies the real photo instead. */
+  if (player.headshot && !/a\.espncdn\.com\/i\/headshots\/soccer\//.test(player.headshot))
+    return player.headshot;
+  return null;
 }
-function queuePlayerImg(player){
+function queuePlayerImg(player,force){
   var key = playerImgKey(player);
   var cached = playerImgCache[key];
   if (playerImgPending[key]) return;
   if (cached && cached.url && cached.ts && Date.now()-cached.ts < 30*24*3600*1000) return;
   if (EMBEDDED_PLAYER_IMGS[player.athleteId]
       || EMBEDDED_PLAYER_IMGS["name:"+normPlayerName(player.name)]) return;
-  if (cached && cached.failedAt && Date.now()-cached.failedAt < 2*24*3600*1000) return;
+  if (!force && cached && cached.failedAt && Date.now()-cached.failedAt < 2*24*3600*1000) return;
   playerImgPending[key] = true;
   playerImgQueue.push(player);
   pumpPlayerImgQueue();
@@ -4328,7 +4334,8 @@ function pumpPlayerImgQueue(){
         playerImgCache[playerImgKey(player)] = {url:url,ts:Date.now()};
         savePlayerImgCache();
         document.querySelectorAll('img.player-img[data-player-key="'+playerImgKey(player)+'"]')
-          .forEach(function(img){ img.removeAttribute("data-tried"); img.src = url; });
+          .forEach(function(img){ img.removeAttribute("data-tried");
+            img.style.display=""; img.src = url; });
       } else {
         playerImgCache[playerImgKey(player)] = {failedAt:Date.now()};
         savePlayerImgCache();
@@ -4572,8 +4579,13 @@ document.addEventListener("error",function(ev){
   if (!img || img.tagName!=="IMG" || !img.classList.contains("player-img")) return;
   var key = img.getAttribute("data-player-key");
   var name = img.getAttribute("data-player-name") || "";
-  img.remove();
-  if (key && name) queuePlayerImg({athleteId:key,name:name});
+  var team = img.getAttribute("data-player-team") || "";
+  /* Keep the <img> in the DOM (hidden): removing it left the fallback
+     lookup with nowhere to put the photo it found — the empty-circle bug. */
+  img.style.display = "none";
+  if (img.getAttribute("data-tried")) return;
+  img.setAttribute("data-tried","1");
+  if (key && name) queuePlayerImg({athleteId:key,name:name,teamName:team},true);
 },true);
 function playerBadgesHTML(marks){
   if (!marks) return "";
@@ -4674,8 +4686,9 @@ function pitchPlayerHTML(player,x,y,color,marks){
     + ' aria-label="'+esc("افتح بروفايل "+player.name)+'">'
     + '<span class="pp-dot" style="background:'+esc(color)+';color:'+fg+'" dir="ltr">'
     + esc(player.jersey || "•")
-    + (src ? '<img class="player-img" src="'+esc(src)+'" alt="" loading="lazy" decoding="async" '
-        + 'data-player-key="'+esc(playerImgKey(player))+'" data-player-name="'+esc(player.name)+'"/>' : "")
+    + '<img class="player-img" '+(src?'src="'+esc(src)+'" ':'style="display:none" ')
+        + 'alt="" loading="lazy" decoding="async" data-player-key="'+esc(playerImgKey(player))
+        + '" data-player-name="'+esc(player.name)+'" data-player-team="'+esc(player.teamName||"")+'"/>'
     + (badges ? '<span class="pp-badges">'+badges+'</span>' : "")
     + '<span class="pp-jersey" style="background:'+esc(color)+';color:'+fg+'">'
     + esc(player.jersey || "•") + '</span>'
@@ -4734,8 +4747,9 @@ function benchColHTML(team,sideData,marks){
     return '<button type="button" class="bench-row player-link"'
       + playerButtonAttrs(Object.assign({},p,{league:p.leagueCode,teamName:p.teamName}))
       + ' aria-label="'+esc("افتح بروفايل "+p.name)+'"><span class="b-photo" dir="ltr">'+esc(p.jersey || "•")
-      + (src ? '<img class="player-img" src="'+esc(src)+'" alt="" loading="lazy" decoding="async" '
-          + 'data-player-key="'+esc(playerImgKey(p))+'" data-player-name="'+esc(p.name)+'"/>' : "")
+      + '<img class="player-img" '+(src?'src="'+esc(src)+'" ':'style="display:none" ')
+          + 'alt="" loading="lazy" decoding="async" data-player-key="'+esc(playerImgKey(p))
+          + '" data-player-name="'+esc(p.name)+'" data-player-team="'+esc(p.teamName||"")+'"/>'
       + '</span>'
       + '<span class="b-name" dir="auto">'+esc(p.name)
       + (p.jersey ? ' <span class="dim" dir="ltr">#'+esc(p.jersey)+'</span>' : "") + '</span>'
@@ -5380,13 +5394,15 @@ function playerScreenHTML(screen){
     return html + '<div class="empty-msg"><p>مقدرناش نجيب بيانات اللاعب دلوقتي</p>'
       + '<button type="button" class="retry-btn" data-action="retry-player">جرّب تاني</button></div>';
   if (!d) return html;
-  var photo = d.headshot || playerImgSrc(ref);
+  var photo = playerImgSrc(Object.assign({},ref,{headshot:d.headshot||ref.headshot}));
   var posAr = d.position ? positionAr(d.position) : null;
   html += '<section class="hero pp-hero" aria-label="'+esc("بروفايل "+d.name)+'">'
-    + '<div class="pp-photo">' + (photo
-        ? '<img class="player-img" src="'+esc(photo)+'" alt="" data-player-key="'+esc(playerImgKey(ref))
-          + '" data-player-name="'+esc(d.name)+'"/>'
-        : esc((d.name||"?").slice(0,1))) + '</div>'
+    + '<div class="pp-photo" style="position:relative">'
+        + '<span dir="ltr">'+esc(d.jersey || (d.name||"?").slice(0,1))+'</span>'
+        + '<img class="player-img" '+(photo?'src="'+esc(photo)+'" ':'style="display:none;position:absolute;inset:0" ')
+        + 'alt="" data-player-key="'+esc(playerImgKey(ref))+'" data-player-name="'+esc(d.name)
+        + '" data-player-team="'+esc((d.club&&d.club.name)||ref.teamName||"")+'"/>'
+        + '</div>'
     + '<h2 class="pp-name" dir="auto">'+esc(d.name)+'</h2>'
     + '<p class="pp-sub">'+esc([posAr, d.nationality?arabicName(d.nationality):null,
         d.jersey?"#"+d.jersey:null].filter(Boolean).join(" · "))+'</p>'
@@ -5486,6 +5502,15 @@ function openPlayer(ref){
   renderPreservingScroll();
 }
 
+function hydratePlayerImgs(){
+  document.querySelectorAll("img.player-img[data-player-name]").forEach(function(img){
+    if (img.getAttribute("src")) return;
+    var key = img.getAttribute("data-player-key");
+    var name = img.getAttribute("data-player-name") || "";
+    if (key && name) queuePlayerImg({athleteId:key,name:name,
+      teamName:img.getAttribute("data-player-team")||""},true);
+  });
+}
 /* ---------- rendering + navigation ---------- */
 function render(){
   var app = document.getElementById("app");
@@ -5500,6 +5525,7 @@ function render(){
   } else {
     app.innerHTML = homeHTML();
   }
+  hydratePlayerImgs();
 }
 function renderPreservingScroll(){
   var active = document.activeElement;
