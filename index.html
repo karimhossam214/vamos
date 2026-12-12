@@ -316,6 +316,29 @@ header{position:relative;z-index:5}
   box-shadow:inset 0 0 0 1.5px var(--border)}
 .pin-btn.pinned{background:#dc2626;color:#fff;box-shadow:none}
 .pin-hint{font-size:12px;color:var(--dim);text-align:center;line-height:1.7;max-width:320px}
+/* penalty shootout */
+.center-sub.pens{color:#b45309;font-weight:800;font-size:11px;white-space:nowrap}
+.shootout-box{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--surface-2,rgba(127,127,127,.12));box-shadow:inset 0 0 0 1.5px var(--border)}
+.shootout-title{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900;font-size:15px}
+.shootout-title .so-score{font-size:20px;font-variant-numeric:tabular-nums}
+.so-row{display:flex;align-items:center;gap:8px;margin-top:10px;min-width:0}
+.so-row .so-name{font-weight:800;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.so-row .so-num{font-weight:900;font-size:16px;min-width:18px;text-align:center}
+.so-dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.so-dot{width:16px;height:16px;border-radius:50%;background:#9ca3af;box-shadow:inset 0 0 0 2px rgba(0,0,0,.18);flex-shrink:0}
+.so-dot.scored{background:#22c55e}
+.so-dot.missed{background:#ef4444}
+.shootout-winner{margin-top:10px;text-align:center;font-weight:900;color:#16a34a;font-size:14px}
+.ev-shootout{margin-bottom:14px;padding:10px 12px;border-radius:12px;background:var(--surface-2,rgba(127,127,127,.12));box-shadow:inset 0 0 0 1.5px var(--border)}
+.ev-shootout h4{margin:0 0 8px;text-align:center;font-size:14px;font-weight:900}
+.so-kick{display:flex;align-items:center;gap:8px;padding:5px 2px;font-size:13px}
+.so-kick .so-dot{width:13px;height:13px}
+.so-kick .kick-player{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.so-kick .kick-score{font-weight:900;font-variant-numeric:tabular-nums}
+.so-kick .kick-result{font-size:11px;font-weight:800}
+.so-kick .kick-result.ok{color:#16a34a}
+.so-kick .kick-result.no{color:#ef4444}
+
 @keyframes vamosGoalFlash{0%,100%{filter:brightness(1)}18%{filter:brightness(2.4) saturate(1.6)}36%{filter:brightness(1.05)}54%{filter:brightness(2.4) saturate(1.6)}72%{filter:brightness(1.1)}}
 .webpin-goal{animation:vamosGoalFlash .72s ease-in-out 1}
 @media (prefers-reduced-motion:reduce){.webpin-goal{animation:none;outline:3px solid #fbbf24;outline-offset:2px}}
@@ -1662,7 +1685,12 @@ function togglePinMatch(screen){
       : (match.home.score==null ? -1 : match.home.score),
     awayScore: detail && detail.awayScore!==null ? detail.awayScore
       : (match.away.score==null ? -1 : match.away.score),
-    kickoffLabel: cairoTime(match.kickoff)
+    kickoffLabel: cairoTime(match.kickoff),
+    homeShootout: (function(){ var so=shootoutInfo(match,detail);
+      return so && so.homeScore!=null ? so.homeScore : -1; })(),
+    awayShootout: (function(){ var so=shootoutInfo(match,detail);
+      return so && so.awayScore!=null ? so.awayScore : -1; })(),
+    pensLive: !!(shootoutInfo(match,detail) && shootoutInfo(match,detail).live)
   };
   var result = "error";
   try{ result = bridge.pinMatch(JSON.stringify(payload)); }catch(e){}
@@ -1698,6 +1726,8 @@ function webPinSnapshot(match,detail){
     minute: (detail && detail.minute) || match.minute || "",
     homeScore: detail && detail.homeScore!==null && detail.homeScore!==undefined ? detail.homeScore : match.home.score,
     awayScore: detail && detail.awayScore!==null && detail.awayScore!==undefined ? detail.awayScore : match.away.score,
+    shootout: (function(){ var so=shootoutInfo(match,detail);
+      return so ? {homeScore:so.homeScore,awayScore:so.awayScore,live:!!so.live} : null; })(),
     scorer: null, flashUntil: 0
   };
 }
@@ -1715,7 +1745,8 @@ function webPinSave(){
   webPinSyncState();
 }
 function webPinStatusText(pin){
-  if (pin.state==="post") return "انتهت";
+  if (pin.shootout && pin.shootout.live) return "ضربات الترجيح";
+  if (pin.state==="post") return pin.shootout ? "انتهت بضربات الترجيح" : "انتهت";
   if (pin.state==="pre") return cairoTime(pin.match.kickoff);
   if (pin.minute==="HT") return "استراحة";
   return pin.minute ? "لايف " + String(pin.minute).replace("'","") + "'" : "لايف";
@@ -1739,7 +1770,10 @@ function webPinHTML(pin){
     + webPinCrest(m.home)
     + '<span style="flex:1;min-width:0;text-align:center;font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(m.home.nameAr)+'</span>'
     + '<span style="text-align:center;flex-shrink:0"><span dir="rtl" style="display:block;font-weight:900;font-size:20px;color:#fbbf24;line-height:1.1">'+esc(score)+'</span>'
-    + '<span style="display:block;font-size:11px;font-weight:800;color:'+(live?"#f87171":"#cbd5e1")+'">'+esc(webPinStatusText(pin))+'</span></span>'
+    + '<span style="display:block;font-size:11px;font-weight:800;color:'+(live?"#f87171":"#cbd5e1")+'">'+esc(webPinStatusText(pin))
+    + (pin.shootout && pin.shootout.homeScore!=null
+        ? ' <span dir="rtl">('+pin.shootout.homeScore+" - "+pin.shootout.awayScore+')</span>' : "")
+    + '</span></span>'
     + '<span style="flex:1;min-width:0;text-align:center;font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(m.away.nameAr)+'</span>'
     + webPinCrest(m.away)
     + '<button type="button" data-webpin-close="'+esc(m.id)+'" aria-label="إلغاء تثبيت الماتش ده" style="width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:15px;font-weight:900;cursor:pointer;flex-shrink:0">×</button>'
@@ -1812,6 +1846,23 @@ function webPinPollOne(pin){
     pin.minute = detail.minute || pin.minute;
     if (detail.homeScore!==null && detail.homeScore!==undefined) pin.homeScore = detail.homeScore;
     if (detail.awayScore!==null && detail.awayScore!==undefined) pin.awayScore = detail.awayScore;
+    var oldSoTotal = pin.shootout && pin.shootout.homeScore!=null
+      ? pin.shootout.homeScore + pin.shootout.awayScore : 0;
+    if (detail.shootout){
+      pin.shootout = {homeScore:detail.shootout.homeScore,
+        awayScore:detail.shootout.awayScore,live:!!detail.shootout.live};
+      var newSoTotal = (detail.shootout.homeScore||0) + (detail.shootout.awayScore||0);
+      if (newSoTotal > oldSoTotal && !(newTotal > oldTotal)){
+        var scoredKicks = (detail.shootout.kicks||[]).filter(function(k){ return k.scored; });
+        var lastKick = scoredKicks[scoredKicks.length-1];
+        pin.scorer = lastKick && lastKick.player ? lastKick.player + " (ضربات ترجيح)" : "ضربات ترجيح";
+        var rm2 = false;
+        try{ rm2 = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+        pin.flashUntil = Date.now() + (rm2 ? 3000 : 720);
+        setTimeout(function(){ webPinRender(); }, rm2 ? 3100 : 760);
+        setTimeout(function(){ if (webPinFind(pin.match.id)){ pin.scorer=null; webPinRender(); } },12000);
+      }
+    }
     if (newTotal > oldTotal){
       var goals = (detail.events||[]).filter(function(e){ return e.kind==="goal"||e.kind==="penalty-goal"||e.kind==="own-goal"; });
       var last = goals[goals.length-1];
@@ -2039,6 +2090,7 @@ function parseEspnEvent(rawEvent,league){
       name: name,
       nameAr: arabicName(name),
       score: score,
+      shootout: (st !== "pre" && typeof c.shootoutScore === "number") ? Math.round(c.shootoutScore) : null,
       logoUrl: asString(t.logo) || (logos[0] ? asString(logos[0].href) : null)
         || (id && /^\d+$/.test(id) ? "https://a.espncdn.com/i/teamlogos/soccer/500/" + id + ".png" : null)
     };
@@ -2047,7 +2099,10 @@ function parseEspnEvent(rawEvent,league){
   if (st === "in"){
     minute = asString(statusType.name)==="STATUS_HALFTIME" ? "HT" : asString(status.displayClock);
   }
+  var pensLive = asString(statusType.name)==="STATUS_SHOOTOUT";
   return {
+    pens: pensLive || asString(statusType.name)==="STATUS_FINAL_PEN",
+    pensLive: pensLive,
     id: "espn:" + (asString(event.id) || kickoff),
     league: league.code,
     leagueNameAr: league.nameAr,
@@ -2088,6 +2143,8 @@ function parseTsdbEvent(raw,league){
   }
   var progress = asString(e.strProgress);
   return {
+    pens: status==="PEN",
+    pensLive: false,
     id: "tsdb:" + (asString(e.idEvent) || ts),
     league: league.code,
     leagueNameAr: league.nameAr,
@@ -2148,6 +2205,8 @@ function parse365Event(raw,league){
     if (/half/i.test(asString(g.statusText) || "")) minute = "HT";
   }
   return {
+    pens: /penalt/i.test(asString(g.statusText) || ""),
+    pensLive: st==="in" && /penalt/i.test(asString(g.statusText) || ""),
     id: "365:" + (typeof g.id==="number" ? String(g.id) : asString(g.id) || start),
     league: league.code,
     leagueNameAr: league.nameAr,
@@ -2717,8 +2776,39 @@ function fetchEspnDetail(league,eventId){
         stats.push({key:def.key,labelAr:def.labelAr,home:home.text,away:away.text,homeNum:home.num,awayNum:away.num});
       });
     }
+    var shootout = null;
+    var soKicks = [];
+    asArray(data.shootout).map(asRecord).forEach(function(entry){
+      var side = asString(entry.id)===homeId ? "home"
+        : asString(entry.id)===awayId ? "away" : null;
+      if (!side) return;
+      asArray(entry.shots).map(asRecord).forEach(function(shot){
+        soKicks.push({side:side,player:asString(shot.player),
+          scored:shot.didScore===true,
+          round:typeof shot.shotNumber==="number" ? shot.shotNumber : null,
+          order:parseInt(asString(shot.id)||"0",10) || 0});
+      });
+    });
+    soKicks.sort(function(x,y){ return x.order-y.order; });
+    function shootoutScoreOf(c,side){
+      if (c && typeof c.shootoutScore==="number") return Math.round(c.shootoutScore);
+      var n = soKicks.filter(function(k){ return k.side===side && k.scored; }).length;
+      return soKicks.length ? n : null;
+    }
+    var soHome = shootoutScoreOf(homeC,"home"), soAway = shootoutScoreOf(awayC,"away");
+    if (soKicks.length || soHome!==null || soAway!==null
+        || asString(statusType.name)==="STATUS_SHOOTOUT"
+        || asString(statusType.name)==="STATUS_FINAL_PEN"){
+      shootout = {homeScore:soHome==null?0:soHome, awayScore:soAway==null?0:soAway,
+        kicks:soKicks,
+        winner: st==="post" ? (homeC && homeC.winner===true ? "home"
+          : awayC && awayC.winner===true ? "away"
+          : soHome!==soAway ? (soHome>soAway?"home":"away") : null) : null,
+        live: asString(statusType.name)==="STATUS_SHOOTOUT"};
+    }
     return {
       state:st, minute:minute, homeScore:scoreOf(homeC), awayScore:scoreOf(awayC),
+      shootout:shootout,
       venue:venue, detailAvailable:true, lineups:parseLineups(data),
       events:events.map(function(e){ var c=Object.assign({},e); delete c.sort; return c; }),
       stats:stats
@@ -2815,7 +2905,18 @@ function fetch365Detail(eventId){
       return m ? asString(m.name) : null;
     }
     var events = [];
+    var soKicks365 = [];
     asArray(g.events).map(asRecord).forEach(function(e,index){
+      if (e.stageId === 11){
+        var soSide = e.competitorId===homeC.id ? "home"
+          : e.competitorId===awayC.id ? "away" : null;
+        var soType = asRecord(e.eventType);
+        if (soSide) soKicks365.push({side:soSide,player:memberName(e.playerId),
+          scored:/^goal$/i.test(asString(soType.name)||""),
+          round:parseInt(asString(e.gameTimeDisplay)||"",10) || null,
+          order:typeof e.order==="number" ? e.order : index});
+        return;
+      }
       var type = asRecord(e.eventType);
       var typeName = asString(type.name) || "";
       var subName = asString(type.subTypeName) || "";
@@ -2859,8 +2960,19 @@ function fetch365Detail(eventId){
     });
     var lineups = (home.starters.length || away.starters.length)
       ? {home:home,away:away} : null;
+    soKicks365.sort(function(x,y){ return x.order-y.order; });
+    var shootout365 = null;
+    if (soKicks365.length || /penalt/i.test(asString(g.statusText)||"")){
+      var soH = soKicks365.filter(function(k){return k.side==="home"&&k.scored;}).length;
+      var soA = soKicks365.filter(function(k){return k.side==="away"&&k.scored;}).length;
+      shootout365 = {homeScore:soKicks365.length?soH:null,
+        awayScore:soKicks365.length?soA:null, kicks:soKicks365,
+        winner: st==="post" && soKicks365.length && soH!==soA ? (soH>soA?"home":"away") : null,
+        live: st==="in" && /penalt/i.test(asString(g.statusText)||"")};
+    }
     return {
       state:st, minute:minute, homeScore:scoreOf(homeC), awayScore:scoreOf(awayC),
+      shootout:shootout365,
       venue:asString(asRecord(g.venue).name), detailAvailable:true,
       lineups:lineups,
       events:events.map(function(e){ var c=Object.assign({},e); delete c.sort; return c; }),
@@ -3634,6 +3746,82 @@ function starButtonHTML(team){
     + 'aria-label="'+esc(isFav ? "شيل "+team.nameAr+" من الفرق المفضلة" : "ضيف "+team.nameAr+" للفرق المفضلة")+'">'
     + starIcon(16,isFav) + '</button>';
 }
+
+/* ---------- penalty shootout ---------- */
+function shootoutInfo(match,detail){
+  var d = detail && detail.shootout;
+  if (d) return d;
+  var h = match && match.home ? match.home.shootout : null;
+  var a = match && match.away ? match.away.shootout : null;
+  if (h!=null || a!=null)
+    return {homeScore:h==null?0:h,awayScore:a==null?0:a,kicks:[],
+            winner:(match.state==="post" && h!==a) ? (h>a?"home":"away") : null,
+            live:!!(match && match.pensLive)};
+  if (match && match.pens)
+    return {homeScore:null,awayScore:null,kicks:[],winner:null,live:!!match.pensLive};
+  return null;
+}
+function shootoutScoreText(so){
+  if (!so || so.homeScore==null || so.awayScore==null) return null;
+  return so.homeScore + " - " + so.awayScore;
+}
+function shootoutDotsHTML(so,side){
+  var kicks = (so.kicks||[]).filter(function(k){ return k.side===side; });
+  if (!kicks.length && so.homeScore==null) return "";
+  var other = (so.kicks||[]).filter(function(k){ return k.side!==side; }).length;
+  var total = Math.max(5,kicks.length,other);
+  var dots = "";
+  for (var i=0;i<total;i++){
+    var k = kicks[i];
+    if (k){
+      dots += '<span class="so-dot '+(k.scored?"scored":"missed")+'" title="'
+        + esc((k.player||"") + (k.scored ? " — سجلها" : " — ضيعها")) + '"></span>';
+    } else if (kicks.length){
+      dots += '<span class="so-dot" title="لسه ما اتشاطتش"></span>';
+    }
+  }
+  return dots ? '<span class="so-dots" aria-label="ضربات الترجيح">'+dots+'</span>' : "";
+}
+function shootoutBoxHTML(match,detail,st){
+  var so = shootoutInfo(match,detail);
+  if (!so) return "";
+  var score = shootoutScoreText(so);
+  var html = '<div class="shootout-box" aria-label="ضربات الترجيح">'
+    + '<div class="shootout-title"><span>ضربات الترجيح</span>'
+    + (score ? '<span class="so-score" dir="rtl">'+esc(score)+'</span>' : "")
+    + (so.live ? '<span class="live-badge"><span class="live-dot"></span>شغالة دلوقتي</span>' : "")
+    + '</div>';
+  [["home",match.home,so.homeScore],["away",match.away,so.awayScore]].forEach(function(row){
+    var dots = shootoutDotsHTML(so,row[0]);
+    if (!dots && row[2]==null) return;
+    html += '<div class="so-row">' + crestHTML(row[1],24)
+      + '<span class="so-name">'+esc(row[1].nameAr)+'</span>' + dots
+      + '<span class="so-num">'+(row[2]==null?"—":row[2])+'</span></div>';
+  });
+  if (st==="post" && so.winner){
+    var winnerName = so.winner==="home" ? match.home.nameAr : match.away.nameAr;
+    html += '<div class="shootout-winner">🏆 '+esc(winnerName)+' كسب بضربات الترجيح</div>';
+  }
+  return html + '</div>';
+}
+function shootoutKicksHTML(match,detail){
+  var so = detail && detail.shootout;
+  if (!so || !(so.kicks||[]).length) return "";
+  var h = 0, a = 0;
+  var rows = so.kicks.map(function(k,index){
+    if (k.scored){ if (k.side==="home") h++; else a++; }
+    var team = k.side==="home" ? match.home : match.away;
+    return '<div class="so-kick">' + crestHTML(team,20)
+      + '<span class="so-dot '+(k.scored?"scored":"missed")+'"></span>'
+      + '<span class="kick-player" dir="auto">'+esc(k.player || "—")+'</span>'
+      + '<span class="kick-result '+(k.scored?"ok":"no")+'">'+(k.scored?"سجلها":"ضيعها")+'</span>'
+      + '<span class="kick-score" dir="rtl">'+h+" - "+a+'</span></div>';
+  }).join("");
+  var score = shootoutScoreText(so);
+  return '<div class="ev-shootout"><h4>ضربات الترجيح'
+    + (score ? ' <span dir="rtl">'+esc(score)+'</span>' : "") + '</h4>' + rows + '</div>';
+}
+
 function matchCenterHTML(match){
   var theme = leagueTheme(match.league);
   if (match.state === "pre"){
@@ -3648,9 +3836,17 @@ function matchCenterHTML(match){
         +"، "+match.away.nameAr+" "+(match.away.score==null?0:match.away.score))+'">'
     + (match.home.score == null ? 0 : match.home.score) + ' - ' + (match.away.score == null ? 0 : match.away.score)
     + '</span>';
+  var soInfo = shootoutInfo(match,null);
+  var soScore = shootoutScoreText(soInfo);
   if (live){
-    var label = match.minute==="HT" ? "استراحة" : match.minute ? "لايف " + match.minute.replace("'","") + "'" : "لايف";
+    var label = match.pensLive ? "ضربات الترجيح"
+      : match.minute==="HT" ? "استراحة" : match.minute ? "لايف " + match.minute.replace("'","") + "'" : "لايف";
     html += '<span class="live-badge"><span class="live-dot"></span>'+esc(label)+'</span>';
+    if (soScore) html += '<span class="center-sub pens" dir="rtl">('+esc(soScore)+')</span>';
+  } else if (soInfo){
+    html += '<span class="center-sub pens">'
+      + (soScore ? '<span dir="rtl">('+esc(soScore)+')</span> ضربات جزاء' : "انتهت بضربات جزاء")
+      + '</span>';
   } else {
     html += '<span class="center-sub">انتهت</span>';
   }
@@ -4582,7 +4778,9 @@ function eventsTimelineHTML(match,detail,homeScore,awayScore,st,minute){
     annotated.push(ev);
   });
   var rows = annotated.filter(function(e){ return e.kind!=="fulltime"; }).reverse();
-  var headLabel = st==="post" ? "انتهت"
+  var soDetail = detail && detail.shootout;
+  var headLabel = st==="post" ? (soDetail ? "انتهت بضربات الترجيح" : "انتهت")
+    : soDetail && soDetail.live ? "ضربات الترجيح"
     : minute==="HT" ? "استراحة"
     : "لايف" + (minute ? " " + minute : "");
   var html = '<div class="events-timeline">'
@@ -4598,6 +4796,7 @@ function eventsTimelineHTML(match,detail,homeScore,awayScore,st,minute){
     + '<span></span>'
     + '<span class="eth away"><span>'+esc(match.away.nameAr)+'</span>'+crestHTML(match.away,20)+'</span>'
     + '</div>'
+    + shootoutKicksHTML(match,detail)
     + rows.map(eventRowHTML).join("")
     + '</div>';
   return html;
@@ -5164,17 +5363,21 @@ function matchScreenHTML(screen){
       + ' aria-label="'+esc("النتيجة: "+match.home.nameAr+" "+(homeScore==null?0:homeScore)
           +"، "+match.away.nameAr+" "+(awayScore==null?0:awayScore))+'">'
       + (homeScore==null?0:homeScore) + ' - ' + (awayScore==null?0:awayScore) + '</span>';
+    var heroSo = shootoutInfo(match,detail);
     if (live){
-      var label = minute==="HT" ? "استراحة" : minute ? "لايف " + minute.replace("'","") + "'" : "لايف";
+      var label = (heroSo && heroSo.live) ? "ضربات الترجيح"
+        : minute==="HT" ? "استراحة" : minute ? "لايف " + minute.replace("'","") + "'" : "لايف";
       html += '<span class="live-badge" style="font-size:12px;padding:3px 10px"><span class="live-dot"></span>'+esc(label)+'</span>';
     } else {
-      html += '<span class="dim" style="font-size:12px;font-weight:700">انتهت</span>';
+      html += '<span class="dim" style="font-size:12px;font-weight:700">'
+        + (heroSo ? "انتهت بضربات الترجيح" : "انتهت") + '</span>';
     }
   }
   html += '</div>'
     + '<button type="button" class="hero-team" data-action="open-team" data-team-key="'+esc(match.away.key)+'" data-league="'+esc(match.league)+'" aria-label="'+esc("افتح صفحة نادي "+match.away.nameAr)+'">'
     + crestHTML(match.away,56) + '<span class="ht-name">'+esc(match.away.nameAr)+'</span></button>'
     + '</div>'
+    + shootoutBoxHTML(match,detail,st)
     + '<p class="hero-meta"><span>'+esc(kickoffLabel)+' · '+esc(cairoTime(match.kickoff))+'</span>'
     + (venue ? '<span class="venue" dir="auto">'+icon("pin",12)+esc(venue)+'</span>' : "")
     + '</p>';
@@ -5223,7 +5426,7 @@ function matchScreenHTML(screen){
         : "أول ما يبدأ هتلاقي هنا إحصائيات الماتش وهي بتتحدث.")
       + '</p>';
   } else if (screen.view==="events"){
-    if (detail && detail.events.length>0){
+    if (detail && (detail.events.length>0 || detail.shootout)){
       html += eventsTimelineHTML(match,detail,homeScore,awayScore,st,minute);
     } else {
       html += '<p class="panel-msg">'+(live ? "لسه مفيش أحداث مسجلة في الماتش ده" : "مفيش أحداث مسجلة للماتش ده")+'</p>';
