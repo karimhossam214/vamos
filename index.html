@@ -605,6 +605,38 @@ tr.highlight .rank{color:var(--accent)}
     border-inline:1px solid var(--border);border-radius:18px 18px 0 0}
   .bottom-nav .bn-grid{max-width:820px}
 }
+
+/* player profiles + qualification zones (web) */
+.zone-row td{padding:7px 10px 3px;border-top:0;font-size:11px;font-weight:800;letter-spacing:.02em}
+.zone-cell{box-shadow:inset -4px 0 0 var(--zone,#888)}
+.zone-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 12px 12px;font-size:11.5px;color:var(--dim)}
+.zone-legend span{display:inline-flex;align-items:center;gap:6px}
+.zone-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.form-dots{display:flex;gap:3px;margin-top:3px}
+.form-dots i{width:15px;height:15px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-style:normal;font-weight:800;color:#10131a}
+.form-dots .fw{background:#4ade80}.form-dots .fd{background:#9aa3b2}.form-dots .fl{background:#f87171}
+.player-link{cursor:pointer;text-align:inherit}
+.player-link:hover .leader-name,.player-link:hover .rl-name,.player-link:hover .pr-name{color:var(--accent)}
+button.pitch-player{min-height:0;background:none}
+button.bench-row{width:100%;text-align:inherit}
+.pp-hero{text-align:center;padding:26px 16px 20px}
+.pp-photo{width:118px;height:118px;border-radius:50%;object-fit:cover;background:var(--surface-2);border:3px solid var(--accent);margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;overflow:hidden}
+.pp-photo img{width:100%;height:100%;object-fit:cover}
+.pp-name{font-size:26px;font-weight:800;margin:14px 0 4px;overflow-wrap:anywhere}
+.pp-sub{color:var(--dim);font-size:14px;margin:0}
+.pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.pp-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:right;width:100%}
+button.pp-card:hover{border-color:var(--accent)}
+.pp-card .pp-label{font-size:11px;color:var(--dim);font-weight:700}
+.pp-card .pp-value{font-size:16px;font-weight:800;margin-top:4px;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.pp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.pp-stats .n{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.pp-stats .l{font-size:11px;color:var(--dim)}
+.pp-mini-pitch{position:relative;height:150px;border-radius:12px;background:repeating-linear-gradient(0deg,#14532d 0 18px,#166534 18px 36px);overflow:hidden}
+.pp-mini-pitch:before{content:"";position:absolute;inset:8px;border:1.5px solid rgba(255,255,255,.55);border-radius:4px}
+.pp-mini-pitch:after{content:"";position:absolute;left:50%;top:50%;width:56px;height:56px;border:1.5px solid rgba(255,255,255,.55);border-radius:50%;transform:translate(-50%,-50%)}
+.pp-dot-pos{position:absolute;width:34px;height:22px;border-radius:999px;background:#facc15;color:#111827;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);z-index:1}
+@media(min-width:700px){.pp-grid{grid-template-columns:1fr 1fr}.pp-name{font-size:30px}}
 </style>
 </head>
 <body>
@@ -2129,6 +2161,7 @@ function fetchLeaders365(league){
           teamNameAr:teamName ? arabicName(teamName) : null,
           teamLogoUrl:crest365(competitorId),
           matches:null,
+          athlete365Id:(typeof entity.id==="number" ? String(entity.id) : asString(entity.id)),
           goals:kind==="goals" && isFinite(value) ? value : null,
           assists:kind==="assists" && isFinite(value) ? value : null,
           value:isFinite(value) ? value : 0
@@ -2192,7 +2225,7 @@ function fetchLeaders(league){
           var parsed = parseShortDisplay(asString(leader.shortDisplayValue));
           return {
             rank:i+1,
-            player:asString(athlete.displayName) || "—",
+            player:asString(athlete.displayName) || "—", athleteId:athleteId,
             teamKey:teamId ? "espn:"+teamId : null,
             teamName:teamName,
             teamNameAr:teamName ? arabicName(teamName) : null,
@@ -2410,7 +2443,7 @@ function parse365LineupSide(compRaw,membersById){
     var line = typeof yard.line==="number" ? yard.line : 9;
     var side = typeof yard.fieldSide==="number" ? yard.fieldSide : 50;
     return {
-      athleteId:null, headshot:null,
+      athleteId:null, athlete365Id:String(m.id), headshot:null,
       teamName:asString(comp.name) || "",
       name:name,
       shortName:asString(member.shortName) || name,
@@ -2554,7 +2587,9 @@ function parseEspnStandingsGroups(raw){
         drawn:statNum(stats,"ties"), lost:statNum(stats,"losses"),
         goalsFor:statNum(stats,"pointsFor"), goalsAgainst:statNum(stats,"pointsAgainst"),
         goalDiff:statNum(stats,"pointDifferential"), points:statNum(stats,"points"),
-        form:null
+        form:null,
+        zone:(function(){ var note=asRecord(entry.note); var d=asString(note.description);
+          return d ? {label:d,color:asString(note.color)||"#81D6AC"} : null; })()
       };
     });
     if (rows.length > 0) groups.push({name:asString(child.name),rows:sortStandingRows(rows)});
@@ -2658,6 +2693,11 @@ function fetch365LeagueDetail(league){
   var url = "https://webws.365scores.com/web/standings/?appTypeId=5&langId=1&competitions=" + league.id365;
   return fetchJson(url).catch(function(){ return null; }).then(function(raw){
     var table = asRecord(asArray(asRecord(raw).standings)[0]);
+    var destinations = new Map();
+    asArray(table.destinations).map(asRecord).forEach(function(d){
+      if (typeof d.num==="number") destinations.set(d.num,
+        {label:asString(d.name)||"",color:asString(d.color)||"#81D6AC"});
+    });
     var rows = asArray(table.rows).map(asRecord).map(function(r){
       var comp = asRecord(r.competitor);
       var name = asString(comp.name) || "—";
@@ -2668,7 +2708,18 @@ function fetch365LeagueDetail(league){
         nameAr:arabicName(name), logoUrl:crest365(id),
         played:n(r.gamePlayed), won:n(r.gamesWon), drawn:n(r.gamesEven),
         lost:n(r.gamesLost), goalsFor:n(r["for"]), goalsAgainst:n(r.against),
-        goalDiff:n(r.ratio), points:n(r.points), form:null
+        goalDiff:n(r.ratio), points:n(r.points),
+        form:(function(){
+          var letters = asArray(r.detailedRecentForm).map(asRecord).map(function(g){
+            var h=asRecord(g.homeCompetitor), a=asRecord(g.awayCompetitor);
+            if (typeof h.score!=="number" || typeof a.score!=="number") return null;
+            var mine = String(h.id)===String(id) ? h.score : a.score;
+            var theirs = String(h.id)===String(id) ? a.score : h.score;
+            return mine>theirs ? "W" : mine<theirs ? "L" : "D";
+          }).filter(Boolean);
+          return letters.length ? letters.slice(-5).join("") : null;
+        })(),
+        zone:(typeof r.destinationNum==="number" ? destinations.get(r.destinationNum)||null : null)
       };
     }).filter(function(r){ return r.played > 0; });
     if (rows.length === 0){
@@ -2677,6 +2728,35 @@ function fetch365LeagueDetail(league){
     }
     return {season:null,groups:[{name:null,rows:sortStandingRows(rows)}],notes:notes};
   });
+}
+/* Last-5 form for ESPN standings: ESPN's table has no form field, so
+   compute it from each team's played league matches (cached with the
+   league detail; skipped for big multi-group tables). */
+function attachEspnForm(league,groups){
+  var rows = groups.reduce(function(acc,g){ return acc.concat(g.rows); },[]);
+  if (!rows.length || rows.length>24) return Promise.resolve();
+  return pooled(rows.map(function(row){
+    return function(){
+      var teamId = row.teamKey.split(":")[1];
+      if (!teamId) return Promise.resolve();
+      return fetchJson("https://site.web.api.espn.com/apis/site/v2/sports/soccer/"
+        + league.code + "/teams/" + encodeURIComponent(teamId) + "/schedule")
+        .then(function(raw){
+          var played = asArray(asRecord(raw).events)
+            .map(function(e){ return parseEspnEvent(e,league); }).filter(Boolean)
+            .filter(function(m){ return m.state==="post"
+              && m.home.score!==null && m.away.score!==null; })
+            .sort(function(a,b){ return a.kickoff.localeCompare(b.kickoff); })
+            .slice(-5);
+          if (!played.length) return;
+          row.form = played.map(function(m){
+            var mine = m.home.key===row.teamKey ? m.home.score : m.away.score;
+            var theirs = m.home.key===row.teamKey ? m.away.score : m.home.score;
+            return mine>theirs ? "W" : mine<theirs ? "L" : "D";
+          }).join("");
+        }).catch(function(){});
+    };
+  }),8);
 }
 function fetchLeagueDetail(league){
   var notes = [];
@@ -2687,7 +2767,9 @@ function fetchLeagueDetail(league){
         var season = asString(asRecord(asRecord(raw).season).displayName);
         var groups = parseEspnStandingsGroups(raw);
         if (groups.length === 0) notes.push("البطولة دي مفيهاش جدول ترتيب (بطولات الكؤوس بتتلعب خروج مغلوب).");
-        return {season:season,groups:groups,notes:notes};
+        return attachEspnForm(league,groups).then(function(){
+          return {season:season,groups:groups,notes:notes};
+        });
       });
   }
   var season = tsdbSeason();
@@ -2778,6 +2860,9 @@ function fetchEspnTeam(league,teamId){
       });
       var position = asString(asRecord(a.position).displayName) || asString(asRecord(a.position).name) || "—";
       return {
+        athleteId:asString(a.id),
+        headshot:asString(asRecord(a.headshot).href)
+          || (asString(a.id) ? "https://a.espncdn.com/i/headshots/soccer/players/full/"+asString(a.id)+".png" : null),
         name:asString(a.displayName) || "—", position:position, positionAr:positionAr(position),
         jersey:asString(a.jersey), age:typeof a.age==="number" ? a.age : null,
         nationality:asString(a.citizenship),
@@ -2876,6 +2961,8 @@ function fetchTsdbTeam(league,teamId){
             if (!isNaN(bornDate.getTime())) age = Math.floor((Date.now()-bornDate.getTime())/(365.25*86400000));
           }
           return {
+            tsdbId:asString(p.idPlayer), headshot:asString(p.strCutout)||asString(p.strThumb),
+            dob:asString(p.dateBorn), height:asString(p.strHeight), foot:asString(p.strSide),
             name:asString(p.strPlayer) || "—", position:position, positionAr:positionAr(position),
             jersey:asString(p.strNumber), age:age, nationality:asString(p.strNationality),
             goals:null, assists:null, appearances:null
@@ -3057,6 +3144,22 @@ function fetchTeamDetail(teamRef){
 /* ---------- shared rendering pieces ---------- */
 var matchRegistry = new Map();
 var teamRegistry = new Map();
+var playerRegistry = new Map();
+function registerPlayer(ref){
+  if (!ref || !ref.name) return null;
+  var key = ref.athleteId ? "espn:"+ref.athleteId
+    : ref.athlete365Id ? "365:"+ref.athlete365Id
+    : ref.tsdbId ? "tsdb:"+ref.tsdbId
+    : "name:"+normPlayerName(ref.name)+"|"+(ref.league||"");
+  var prev = playerRegistry.get(key) || {};
+  var merged = Object.assign({},prev,ref,{key:key});
+  playerRegistry.set(key,merged);
+  return merged;
+}
+function playerButtonAttrs(ref){
+  var p = registerPlayer(ref);
+  return p ? ' data-action="open-player" data-player-key="'+esc(p.key)+'"' : "";
+}
 function registerMatch(m){ matchRegistry.set(m.league + "|" + m.id,m); return m; }
 function registerTeam(team,league){
   var ref = {key:team.key,name:team.name,nameAr:team.nameAr,logoUrl:team.logoUrl,league:league};
@@ -3276,7 +3379,11 @@ function leaderTableHTML(title,rows,kind,league){
     html += '<tr><td class="rank">'+r.rank+'</td>'
       + '<td><div class="leader-cell">'
       + crestHTML({key:r.teamKey || r.player,name:r.teamName,nameAr:r.teamNameAr || r.teamName || r.player,logoUrl:r.teamLogoUrl},20)
-      + '<div style="min-width:0"><div class="leader-name" dir="auto">'+esc(r.player)+'</div>'+teamCell+'</div>'
+      + '<div style="min-width:0"><button type="button" class="player-link"'
+      + playerButtonAttrs({name:r.player,athleteId:r.athleteId,athlete365Id:r.athlete365Id,league:league,
+          teamName:r.teamName,teamKey:r.teamKey,teamLogoUrl:r.teamLogoUrl,
+          matches:r.matches,goals:r.goals,assists:r.assists})
+      + ' aria-label="'+esc("افتح بروفايل "+r.player)+'"><span class="leader-name" dir="auto">'+esc(r.player)+'</span></button>'+teamCell+'</div>'
       + '</div></td>'
       + '<td class="num dim">'+(r.matches==null?"—":r.matches)+'</td>'
       + '<td class="num'+(kind==="goals"?" hl-num":"")+'">'+(r.goals==null?"—":r.goals)+'</td>'
@@ -3284,28 +3391,104 @@ function leaderTableHTML(title,rows,kind,league){
   });
   return html + '</tbody></table></section>';
 }
-function formAr(form){
-  if (!form) return null;
-  var map = {W:"ف",D:"ت",L:"خ"};
-  var letters = String(form).toUpperCase().split("").map(function(c){return map[c];}).filter(Boolean);
-  return letters.length ? letters.join(" ") : null;
+function formDotsHTML(form){
+  if (!form) return "";
+  var map = {W:["fw","ف","فوز"],D:["fd","ت","تعادل"],L:["fl","خ","خسارة"]};
+  var dots = String(form).toUpperCase().split("").filter(function(c){return map[c];})
+    .slice(-5).map(function(c){
+      return '<i class="'+map[c][0]+'" title="'+map[c][2]+'">'+map[c][1]+'</i>';
+    }).join("");
+  return dots ? '<span class="form-dots" aria-label="آخر نتائج: '+esc(form)+'">'+dots+'</span>' : "";
 }
-function standingsTableHTML(rows,league,highlightKey){
+var ZONE_AR = {
+  "Champions League":"دوري أبطال أوروبا",
+  "Champions League qualifying":"تصفيات دوري أبطال أوروبا",
+  "Europa League":"الدوري الأوروبي",
+  "Europa League qualifying":"تصفيات الدوري الأوروبي",
+  "Conference League qualifying":"تصفيات دوري المؤتمر الأوروبي",
+  "Conference League":"دوري المؤتمر الأوروبي",
+  "Relegation":"الهبوط","Relegated":"الهبوط",
+  "Relegation playoff":"ملحق الهبوط","Relegation Playoffs":"ملحق الهبوط",
+  "Championship - Playoffs":"مرحلة حسم البطولة",
+  "Relegation - Playoffs":"مرحلة الهبوط",
+  "Qualifies for round of 16":"التأهل لدور الـ16",
+  "Knockout phase playoffs - seeded":"ملحق الأدوار الإقصائية (مصنّف)",
+  "Knockout phase playoffs - unseeded":"ملحق الأدوار الإقصائية",
+  "Eliminated":"الخروج",
+  "Qualifies for World Cup":"التأهل لكأس العالم",
+  "Four best runners-up to playoffs":"ملحق التأهل لكأس العالم",
+  "Inter-confederation playoffs":"الملحق العالمي لكأس العالم",
+  "Promotion":"الصعود","Playoffs":"الملحق"
+};
+function zoneLabelAr(label){ return ZONE_AR[label] || label; }
+function manualZone(league,rank,total){
+  function z(label,color){ return {label:label,color:color}; }
+  var UCL="#81D6AC", UEL="#7dd3fc", UECL="#c084fc", REL="#FF7F84", PO="#fbbf24";
+  switch(league){
+    case "ksa.1":
+      if (rank<=2) return z("دوري أبطال آسيا للنخبة",UCL);
+      if (rank===3) return z("دوري أبطال آسيا 2",UEL);
+      if (total && rank>total-3) return z("الهبوط",REL);
+      return null;
+    case "caf.nations_qual":
+      return rank<=2 ? z("التأهل لكأس أمم أفريقيا",UCL) : null;
+    case "uefa.euroq":
+      return rank<=2 ? z("التأهل لكأس أمم أوروبا",UCL) : null;
+    case "caf.champions": case "caf.confed":
+      return rank<=2 ? z("التأهل لربع النهائي",UCL) : null;
+    case "afc.champions":
+      return rank<=8 ? z("التأهل لدور الـ16",UCL) : null;
+    case "fifa.world":
+      if (rank<=2) return z("التأهل لدور الـ32",UCL);
+      if (rank===3) return z("أحسن ثوالث (محتمل)",PO);
+      return null;
+    case "uefa.euro":
+      if (rank<=2) return z("التأهل لدور الـ16",UCL);
+      if (rank===3) return z("أحسن ثوالث (محتمل)",PO);
+      return null;
+    case "conmebol.america":
+      return rank<=2 ? z("التأهل لربع النهائي",UCL) : null;
+    case "fifa.arab_cup":
+      return rank<=2 ? z("التأهل لربع النهائي",UCL) : null;
+    case "uefa.nations":
+      if (rank<=2) return z("ربع نهائي دوري الأمم",UCL);
+      if (total && rank===total) return z("الهبوط لمستوى أقل",REL);
+      return null;
+    default: return null;
+  }
+}
+function rowZone(row,league,total){
+  if (row.zone && row.zone.label)
+    return {label:zoneLabelAr(row.zone.label),
+            color:String(row.zone.color||"#81D6AC").replace(/^##/,"#")};
+  return manualZone(league,row.rank,total);
+}
+function standingsTableHTML(rows,league,highlightKey,totalRows){
+  var total = totalRows || rows.length;
   var html = '<table class="data"><colgroup><col style="width:28px"/><col/><col style="width:32px"/>'
     + '<col style="width:48px"/><col style="width:48px"/><col style="width:40px"/><col style="width:40px"/></colgroup>'
     + '<thead><tr><th style="text-align:right;padding-inline-start:8px">#</th>'
     + '<th style="text-align:right">الفريق</th><th>لعب</th><th>ف / ت / خ</th><th>له / عليه</th><th>الفارق</th><th>النقط</th></tr></thead><tbody>';
+  var lastZone = "__none__", legend = [], seenLegend = {};
   rows.forEach(function(row){
     var highlighted = highlightKey && row.teamKey===highlightKey;
-    var form = formAr(row.form);
+    var zone = rowZone(row,league,total);
+    var zoneKey = zone ? zone.label : "";
+    if (zone && !seenLegend[zoneKey]){ seenLegend[zoneKey]=1; legend.push(zone); }
+    if (zoneKey !== lastZone && zone){
+      html += '<tr class="zone-row"><td colspan="7" style="color:'+esc(zone.color)+'">'
+        + esc(zone.label) + '</td></tr>';
+    }
+    lastZone = zoneKey;
     registerTeam({key:row.teamKey,name:row.name,nameAr:row.nameAr,logoUrl:row.logoUrl},league);
     html += '<tr'+(highlighted?' class="highlight" aria-current="true"':"")+'>'
-      + '<td class="rank" style="padding-inline-start:8px">'+row.rank+'</td>'
+      + '<td class="rank'+(zone?' zone-cell':'')+'" style="padding-inline-start:8px'
+      + (zone?';--zone:'+esc(zone.color):'')+'">'+row.rank+'</td>'
       + '<td style="padding-top:8px;padding-bottom:8px"><button type="button" class="stand-team" data-action="open-team" '
       + 'data-team-key="'+esc(row.teamKey)+'" data-league="'+esc(league)+'" aria-label="'+esc("افتح صفحة نادي "+row.nameAr)+'">'
       + crestHTML({key:row.teamKey,name:row.name,nameAr:row.nameAr,logoUrl:row.logoUrl},20)
       + '<span style="min-width:0"><span class="st-name">'+esc(row.nameAr)+'</span>'
-      + (form ? '<span class="st-form">آخر 5: '+esc(form)+'</span>' : "")
+      + formDotsHTML(row.form)
       + '</span></button></td>'
       + '<td class="num">'+row.played+'</td>'
       + '<td class="num" dir="ltr">'+row.won+'/'+row.drawn+'/'+row.lost+'</td>'
@@ -3313,9 +3496,15 @@ function standingsTableHTML(rows,league,highlightKey){
       + '<td class="num" dir="ltr">'+(row.goalDiff>0?"+"+row.goalDiff:row.goalDiff)+'</td>'
       + '<td class="num points-cell">'+row.points+'</td></tr>';
   });
-  return html + '</tbody></table>';
+  html += '</tbody></table>';
+  if (legend.length){
+    html += '<div class="zone-legend">' + legend.map(function(zone){
+      return '<span><i style="background:'+esc(zone.color)+'"></i>'+esc(zone.label)+'</span>';
+    }).join("") + '</div>';
+  }
+  return html;
 }
-function playerRowsHTML(players,kind){
+function playerRowsHTML(players,kind,league,teamName){
   var html = '<ol class="player-rows">';
   players.forEach(function(player,i){
     var sub = [
@@ -3324,8 +3513,10 @@ function playerRowsHTML(players,kind){
       player.appearances!==null && player.appearances!==undefined ? player.appearances+" ماتش" : null
     ].filter(Boolean).join(" · ");
     html += '<li><span class="pr-rank">'+(i+1)+'</span>'
-      + '<span class="pr-main"><span class="pr-name" dir="auto">'+esc(player.name)+'</span>'
-      + '<span class="pr-sub">'+esc(sub)+'</span></span>'
+      + '<button type="button" class="pr-main player-link" style="text-align:inherit"'
+      + playerButtonAttrs(Object.assign({},player,{league:league,teamName:teamName}))
+      + ' aria-label="'+esc("افتح بروفايل "+player.name)+'"><span class="pr-name" dir="auto">'+esc(player.name)+'</span>'
+      + '<span class="pr-sub">'+esc(sub)+'</span></button>'
       + '<span class="pr-val"><span class="pr-num">'+(kind==="goals"?(player.goals||0):(player.assists||0))+'</span>'
       + '<span class="pr-unit">'+(kind==="goals"?"هدف":"أسيست")+'</span></span></li>';
   });
@@ -3435,7 +3626,7 @@ function searchScore(queryNorm,candidates){
 function universalSearch(rawQuery){
   var q = normalizeSearchText(rawQuery);
   var leagues = [], teams = [], seen = new Set();
-  if (!q) return {leagues:leagues,teams:teams};
+  if (!q) return {leagues:leagues,teams:teams,players:[]};
   LEAGUES.forEach(function(league){
     var score = searchScore(q,[league.nameAr,league.code.replace(/[._]/g," ")]);
     if (score >= 0) leagues.push({type:"league",league:league,score:score});
@@ -3477,10 +3668,25 @@ function universalSearch(rawQuery){
   if (state.remoteQuery === String(rawQuery||"").trim()){
     (state.remoteResults||[]).forEach(function(r){ addTeam(r.team,r.league); });
   }
+  var players = [], seenPlayers = new Set();
+  function addPlayer(ref){
+    if (!ref || !ref.name) return;
+    var score = searchScore(q,[ref.name]);
+    if (score < 0) return;
+    var p = registerPlayer(ref);
+    if (!p || seenPlayers.has(p.key)) return;
+    seenPlayers.add(p.key);
+    players.push({type:"player",player:p,score:score});
+  }
+  playerRegistry.forEach(function(ref){ addPlayer(ref); });
+  if (state.remoteQuery === String(rawQuery||"").trim()){
+    (state.remotePlayers||[]).forEach(function(r){ addPlayer(r); });
+  }
+  players.sort(function(a,b){ return b.score-a.score; });
   leagues.sort(function(a,b){ return b.score-a.score; });
   teams.sort(function(a,b){ return b.score-a.score
     || a.team.nameAr.length-b.team.nameAr.length; });
-  return {leagues:leagues.slice(0,8),teams:teams.slice(0,14)};
+  return {leagues:leagues.slice(0,8),teams:teams.slice(0,14),players:players.slice(0,10)};
 }
 function searchSuggestions(){
   var picks = ["egy.1","eng.1","esp.1","uefa.champions","fifa.intercontinental_cup"];
@@ -3499,16 +3705,16 @@ function searchSuggestions(){
     team:{key:"espn:86",name:"Real Madrid",nameAr:arabicName("Real Madrid"),
       logoUrl:"https://a.espncdn.com/i/teamlogos/soccer/500/86.png"},
     league:"esp.1",leagueNameAr:"الدوري الإسباني",score:0});
-  return {leagues:leagues,teams:teams};
+  return {leagues:leagues,teams:teams,players:[]};
 }
 function searchResultsHTML(rawQuery){
   var q = String(rawQuery||"").trim();
   var results = q ? universalSearch(q) : searchSuggestions();
   var nationals = results.teams.filter(function(t){ return t.type==="national"; });
   var clubs = results.teams.filter(function(t){ return t.type==="club"; });
-  if (q && !results.leagues.length && !results.teams.length){
+  if (q && !results.leagues.length && !results.teams.length && !(results.players||[]).length){
     return '<div class="search-results"><p class="sr-empty">'
-      + 'مفيش نتيجة بالاسم ده. جرّب اسم نادي أو منتخب أو دوري أو بطولة تاني.</p></div>';
+      + 'مفيش نتيجة بالاسم ده. جرّب اسم لاعب أو نادي أو منتخب أو دوري أو بطولة تاني.</p></div>';
   }
   var html = '<div class="search-results">';
   if (!q) html += '<div class="sr-group">اقتراحات</div>';
@@ -3527,6 +3733,22 @@ function searchResultsHTML(rawQuery){
         + icon("chevronLeft",15) + '</button>';
     });
     return out;
+  }
+  if ((results.players||[]).length){
+    html += '<div class="sr-group">لاعبين</div>';
+    results.players.forEach(function(r){
+      var p = r.player;
+      var src = playerImgSrc(p);
+      html += '<button type="button" class="sr-row" data-action="open-player" '
+        + 'data-player-key="'+esc(p.key)+'" aria-label="'+esc("افتح بروفايل "+p.name)+'">'
+        + '<span class="crest-wrap" style="width:34px;height:34px;border-radius:50%;overflow:hidden;background:var(--surface-2);display:inline-flex;align-items:center;justify-content:center;font-weight:800">'
+        + (src ? '<img src="'+esc(src)+'" alt="" width="34" height="34" loading="lazy" style="object-fit:cover"/>'
+               : esc((p.name||"?").slice(0,1)))
+        + '</span>'
+        + '<span class="sr-main"><span class="sr-name" dir="auto">'+esc(p.name)+'</span>'
+        + '<span class="sr-sub" dir="auto">'+esc(p.teamName||"")+'</span></span>'
+        + '<span class="sr-type">لاعب</span>' + icon("chevronLeft",15) + '</button>';
+    });
   }
   html += teamRows(clubs,"أندية");
   html += teamRows(nationals,"منتخبات");
@@ -3552,7 +3774,7 @@ function scheduleRemoteSearch(rawQuery){
   clearTimeout(remoteSearchTimer);
   if (q.length < 2) return;
   var local = universalSearch(q);
-  if (local.teams.length >= 4) return;
+  if (local.teams.length >= 4 && (local.players||[]).length >= 2) return;
   var english = null;
   if (/^[a-z0-9 .'-]+$/i.test(q)) english = q;
   else {
@@ -3566,8 +3788,22 @@ function scheduleRemoteSearch(rawQuery){
     fetchJson("https://site.web.api.espn.com/apis/search/v2?query="
       + encodeURIComponent(english) + "&limit=8").then(function(data){
       if (state.search.trim() !== q && state.leaguesQuery.trim() !== q) return;
-      var out = [];
+      var out = [], outPlayers = [];
       asArray(asRecord(data).results).map(asRecord).forEach(function(group){
+        if (group.type === "player"){
+          asArray(group.contents).map(asRecord).forEach(function(c){
+            if (c.sport !== "soccer") return;
+            var uid = asString(c.uid) || "";
+            var pid = uid.split("~a:")[1];
+            var pname = asString(c.displayName);
+            if (!pid || !pname) return;
+            outPlayers.push({name:pname,athleteId:pid,
+              league:LEAGUE_BY_CODE.has(asString(c.defaultLeagueSlug)) ? asString(c.defaultLeagueSlug) : "esp.1",
+              teamName:asString(c.subtitle),
+              headshot:"https://a.espncdn.com/i/headshots/soccer/players/full/"+pid+".png"});
+          });
+          return;
+        }
         if (group.type !== "team") return;
         asArray(group.contents).map(asRecord).forEach(function(c){
           if (c.sport !== "soccer") return;
@@ -3586,6 +3822,7 @@ function scheduleRemoteSearch(rawQuery){
         });
       });
       state.remoteResults = out;
+      state.remotePlayers = outPlayers;
       state.remoteQuery = q;
       ["search-results","league-search-results"].forEach(function(id){
         var el = document.getElementById(id);
@@ -4432,7 +4669,9 @@ function pitchPlayerHTML(player,x,y,color,marks){
   var short = player.shortName.replace(/^[A-ZÀ-Þ]\.\s*/,"");
   var src = playerImgSrc(player);
   var badges = playerBadgesHTML(marksFor(marks,player));
-  return '<div class="pitch-player" style="left:'+x+'%;top:'+y+'%" title="'+esc(player.name)+'">'
+  return '<button type="button" class="pitch-player player-link" style="left:'+x+'%;top:'+y+'%" title="'+esc(player.name)+'"'
+    + playerButtonAttrs(Object.assign({},player,{league:player.leagueCode,teamName:player.teamName}))
+    + ' aria-label="'+esc("افتح بروفايل "+player.name)+'">'
     + '<span class="pp-dot" style="background:'+esc(color)+';color:'+fg+'" dir="ltr">'
     + esc(player.jersey || "•")
     + (src ? '<img class="player-img" src="'+esc(src)+'" alt="" loading="lazy" decoding="async" '
@@ -4440,7 +4679,7 @@ function pitchPlayerHTML(player,x,y,color,marks){
     + (badges ? '<span class="pp-badges">'+badges+'</span>' : "")
     + '<span class="pp-jersey" style="background:'+esc(color)+';color:'+fg+'">'
     + esc(player.jersey || "•") + '</span>'
-    + '</span><span class="pp-name" dir="auto">'+esc(short)+'</span></div>';
+    + '</span><span class="pp-name" dir="auto">'+esc(short)+'</span></button>';
 }
 function pitchRowCount(sideData){
   if (!sideData || sideData.starters.length===0) return 0;
@@ -4492,18 +4731,24 @@ function benchColHTML(team,sideData,marks){
   html += sideData.subs.map(function(p){
     var src = playerImgSrc(p);
     var badges = playerBadgesHTML(marksFor(marks,p));
-    return '<div class="bench-row"><span class="b-photo" dir="ltr">'+esc(p.jersey || "•")
+    return '<button type="button" class="bench-row player-link"'
+      + playerButtonAttrs(Object.assign({},p,{league:p.leagueCode,teamName:p.teamName}))
+      + ' aria-label="'+esc("افتح بروفايل "+p.name)+'"><span class="b-photo" dir="ltr">'+esc(p.jersey || "•")
       + (src ? '<img class="player-img" src="'+esc(src)+'" alt="" loading="lazy" decoding="async" '
           + 'data-player-key="'+esc(playerImgKey(p))+'" data-player-name="'+esc(p.name)+'"/>' : "")
       + '</span>'
       + '<span class="b-name" dir="auto">'+esc(p.name)
       + (p.jersey ? ' <span class="dim" dir="ltr">#'+esc(p.jersey)+'</span>' : "") + '</span>'
-      + (badges ? '<span class="bench-badges">'+badges+'</span>' : "") + '</div>';
+      + (badges ? '<span class="bench-badges">'+badges+'</span>' : "") + '</button>';
   }).join("");
   return html + '</div>';
 }
 function lineupHTML(match,detail){
   var lineups = detail.lineups;
+  [lineups.home,lineups.away].forEach(function(side){
+    if (!side) return;
+    side.starters.concat(side.subs).forEach(function(p){ p.leagueCode = match.league; });
+  });
   var marks = matchPlayerMarks(detail);
   var home = lineups.home, away = lineups.away;
   var html = '<div class="lineup-head">'
@@ -4660,7 +4905,7 @@ function standingsSectionHTML(detail,team,windowOnly){
     var idx = detail.standings.findIndex(function(r){ return r.teamKey===team.key; });
     if (idx<0) idx = 0;
     var start = Math.min(Math.max(idx-2,0), detail.standings.length-5);
-    html += standingsTableHTML(detail.standings.slice(start,start+5),team.league,team.key);
+    html += standingsTableHTML(detail.standings.slice(start,start+5),team.league,team.key,detail.standings.length);
   } else {
     html += standingsTableHTML(detail.standings,team.league,team.key);
   }
@@ -4731,11 +4976,11 @@ function teamScreenHTML(screen){
       html += '<div class="two-cols">';
       if (detail.topScorers.length>0){
         html += '<section class="mini-panel'+(detail.topAssists.length===0?" span2":"")+'" aria-label="هداف الفريق">'
-          + '<h3>'+icon("target",16)+'الأهداف</h3>' + playerRowsHTML(detail.topScorers,"goals") + '</section>';
+          + '<h3>'+icon("target",16)+'الأهداف</h3>' + playerRowsHTML(detail.topScorers,"goals",team.league,detail.name) + '</section>';
       }
       if (detail.topAssists.length>0){
         html += '<section class="mini-panel'+(detail.topScorers.length===0?" span2":"")+'" aria-label="أكتر لاعب صنع أهداف">'
-          + '<h3>'+icon("trophy",16)+'الصناعة</h3>' + playerRowsHTML(detail.topAssists,"assists") + '</section>';
+          + '<h3>'+icon("trophy",16)+'الصناعة</h3>' + playerRowsHTML(detail.topAssists,"assists",team.league,detail.name) + '</section>';
       }
       html += '</div>';
     }
@@ -4779,8 +5024,10 @@ function teamScreenHTML(screen){
                 player.appearances!==null && player.appearances!==undefined ? player.appearances+" ماتش" : null
               ].filter(Boolean).join(" · ");
               return '<li><span class="jersey" aria-hidden="true">'+esc(player.jersey || "—")+'</span>'
-                + '<span class="rl-main"><span class="rl-name" dir="auto">'+esc(player.name)+'</span>'
-                + '<span class="rl-sub">'+esc(sub)+'</span></span>'
+                + '<button type="button" class="rl-main player-link" style="text-align:inherit"'
+                + playerButtonAttrs(Object.assign({},player,{league:team.league,teamName:detail.name,teamKey:team.key,teamLogoUrl:detail.logoUrl}))
+                + ' aria-label="'+esc("افتح بروفايل "+player.name)+'"><span class="rl-name" dir="auto">'+esc(player.name)+'</span>'
+                + '<span class="rl-sub">'+esc(sub)+'</span></button>'
                 + ((player.goals!==null && player.goals!==undefined) || (player.assists!==null && player.assists!==undefined)
                   ? '<span class="rl-stats"><b>'+(player.goals||0)+' هدف</b>'+(player.assists||0)+' أسيست</span>' : "")
                 + '</li>';
@@ -4931,6 +5178,314 @@ function leagueScreenHTML(screen){
   return html + '</div>';
 }
 
+
+/* ---------- player profile ---------- */
+var playerCache = new Map();
+function heightCm(display){
+  var m = String(display||"").match(/(\d+)'\s*(\d+)"/);
+  if (!m) return null;
+  return Math.round((parseInt(m[1],10)*12 + parseInt(m[2],10)) * 2.54);
+}
+function fetchEspnPlayer(ref){
+  var leagueCode = ref.league && LEAGUE_BY_CODE.has(ref.league)
+    && LEAGUE_BY_CODE.get(ref.league).source==="espn" ? ref.league : "esp.1";
+  var base = "https://site.web.api.espn.com/apis/common/v3/sports/soccer/"
+    + leagueCode + "/athletes/" + encodeURIComponent(ref.athleteId);
+  return Promise.all([
+    fetchJson(base),
+    fetchJson(base + "/overview").catch(function(){ return null; })
+  ]).then(function(pair){
+    var a = asRecord(asRecord(pair[0]).athlete);
+    if (!asString(a.displayName)) throw new Error("no athlete");
+    var team = asRecord(a.team);
+    var splits = asArray(asRecord(asRecord(pair[1]).statistics).splits).map(asRecord)
+      .map(function(sp){
+        var stats = asArray(sp.stats);
+        function num(i){ var n=parseFloat(stats[i]); return isFinite(n)?n:null; }
+        return {label:asString(sp.displayName)||"", leagueSlug:asString(sp.leagueSlug),
+          teamId:asString(sp.teamId), starts:num(0), yellow:num(3), red:num(4),
+          goals:num(5), assists:num(6), shots:num(7), shotsOnTarget:num(8)};
+      }).filter(function(sp){ return sp.label; });
+    var clubSplit = splits.find(function(sp){ return sp.leagueSlug===ref.league; })
+      || splits.find(function(sp){ return sp.teamId===asString(team.id)
+        && ["esp.1","eng.1","ita.1","ger.1","fra.1","ksa.1","tur.1"].indexOf(sp.leagueSlug)!==-1; })
+      || splits.find(function(sp){ return sp.teamId===asString(team.id); });
+    var nationalSplit = splits.find(function(sp){
+      return sp.teamId && sp.teamId!==asString(team.id); });
+    var national = null;
+    var citizenship = asString(a.citizenship);
+    var seed = NATIONAL_SEED.find(function(r){
+      return citizenship && (r[0]===citizenship
+        || normalizeSearchText(r[0])===normalizeSearchText(citizenship)); });
+    if (nationalSplit || seed){
+      var nid = nationalSplit ? nationalSplit.teamId : String(seed[1]);
+      national = {key:"espn:"+nid, name:seed?seed[0]:(citizenship||""),
+        nameAr:arabicName(seed?seed[0]:(citizenship||"")),
+        logoUrl:asString(asRecord(a.flag).href)
+          || (seed ? "https://a.espncdn.com/i/teamlogos/countries/500/"+seed[3]+".png" : null),
+        league:seed?seed[2]:"fifa.friendly"};
+    }
+    return {
+      source:"ESPN", name:asString(a.displayName), jersey:asString(a.jersey),
+      position:asString(asRecord(a.position).displayName)||asString(asRecord(a.position).name),
+      nationality:citizenship, age:typeof a.age==="number"?a.age:null,
+      dob:asString(a.displayDOB), heightCm:heightCm(asString(a.displayHeight)),
+      weight:asString(a.displayWeight),
+      headshot:"https://a.espncdn.com/i/headshots/soccer/players/full/"+ref.athleteId+".png",
+      club:asString(team.displayName) ? {key:"espn:"+asString(team.id),
+        name:asString(team.displayName), nameAr:arabicName(asString(team.displayName)),
+        logoUrl:asString(asArray(team.logos).map(asRecord)[0] && asArray(team.logos).map(asRecord)[0].href)
+          || "https://a.espncdn.com/i/teamlogos/soccer/500/"+asString(team.id)+".png",
+        league:leagueCode} : null,
+      national:national, splits:splits,
+      mainStats:clubSplit||splits[0]||null, notes:[]
+    };
+  });
+}
+function fetch365Player(ref){
+  function byId(id){
+    return fetchJson("https://webws.365scores.com/web/athletes/?appTypeId=5&langId=1&athletes="
+      + encodeURIComponent(id)).then(function(data){
+      var a = asRecord(asArray(asRecord(data).athletes)[0]);
+      if (!asString(a.name)) throw new Error("no 365 athlete");
+      var clubId = typeof a.clubId==="number" ? String(a.clubId) : asString(a.clubId);
+      var nationalId = typeof a.nationalTeamId==="number" ? String(a.nationalTeamId) : asString(a.nationalTeamId);
+      function competitor(cid){
+        if (!cid) return Promise.resolve(null);
+        return fetchJson("https://webws.365scores.com/web/competitors/?appTypeId=5&langId=1&competitors="
+          + encodeURIComponent(cid)).then(function(cd){
+          var c = asRecord(asArray(asRecord(cd).competitors)[0]);
+          return asString(c.name) ? {key:"365:"+cid,name:asString(c.name),
+            nameAr:arabicName(asString(c.name)),logoUrl:crest365(cid),
+            league:ref.league||"egy.1"} : null;
+        }).catch(function(){ return null; });
+      }
+      return Promise.all([competitor(clubId),competitor(nationalId)]).then(function(pair){
+        return {
+          source:"365Scores", name:asString(a.name), jersey:ref.jersey||null,
+          position:asString(asRecord(a.formationPosition).name)||asString(asRecord(a.position).name),
+          nationality:asString(a.nationalityName),
+          age:typeof a.age==="number"&&a.age>0?a.age:null, dob:null, heightCm:null,
+          headshot:ref.headshot||null,
+          club:pair[0]||(ref.teamName?{key:ref.teamKey||"",name:ref.teamName,
+            nameAr:arabicName(ref.teamName),logoUrl:ref.teamLogoUrl,league:ref.league||"egy.1"}:null),
+          national:pair[1], splits:[],
+          mainStats:(ref.goals!=null||ref.assists!=null||ref.matches!=null)
+            ? {label:(LEAGUE_BY_CODE.get(ref.league)||{}).nameAr||"",starts:ref.matches,
+               goals:ref.goals,assists:ref.assists} : null,
+          notes:["إحصائيات تفصيلية وتقييم اللاعب مش متاحين من مصدر البيانات للاعب ده."]
+        };
+      });
+    });
+  }
+  if (ref.athlete365Id) return byId(ref.athlete365Id);
+  return fetchJson("https://webws.365scores.com/web/search/?appTypeId=5&langId=1&query="
+    + encodeURIComponent(ref.name)).then(function(data){
+    var athletes = asArray(asRecord(data).athletes).map(asRecord)
+      .filter(function(a){ return a.sportId===1; });
+    var norm = normPlayerName(ref.name);
+    var hit = athletes.find(function(a){ return normPlayerName(asString(a.name))===norm; })
+      || athletes[0];
+    if (!hit) throw new Error("no 365 search hit");
+    return byId(String(hit.id));
+  });
+}
+function fetchTsdbPlayer(ref){
+  var url = ref.tsdbId
+    ? "https://www.thesportsdb.com/api/v1/json/123/lookupplayer.php?id="+encodeURIComponent(ref.tsdbId)
+    : "https://www.thesportsdb.com/api/v1/json/123/searchplayers.php?p="+encodeURIComponent(ref.name);
+  return fetchJson(url).then(function(data){
+    var rows = asArray(asRecord(data).players).map(asRecord);
+    var norm = normPlayerName(ref.name);
+    var p = rows.find(function(r){ return normPlayerName(asString(r.strPlayer))===norm; }) || rows[0];
+    if (!p || !asString(p.strPlayer)) throw new Error("no tsdb player");
+    var born = asString(p.dateBorn);
+    var age = null;
+    if (born){ var bd=new Date(born+"T00:00:00Z");
+      if (!isNaN(bd.getTime())) age=Math.floor((Date.now()-bd.getTime())/(365.25*86400000)); }
+    var h = parseFloat(asString(p.strHeight)||"");
+    return {
+      source:"TheSportsDB", name:asString(p.strPlayer),
+      jersey:asString(p.strNumber)||ref.jersey||null,
+      position:asString(p.strPosition), nationality:asString(p.strNationality),
+      age:age, dob:born, heightCm:isFinite(h)?Math.round(h*100):null,
+      foot:asString(p.strSide),
+      headshot:asString(p.strCutout)||asString(p.strThumb)||ref.headshot||null,
+      club:asString(p.strTeam)?{key:ref.teamKey||"",name:asString(p.strTeam),
+        nameAr:arabicName(asString(p.strTeam)),logoUrl:ref.teamLogoUrl,league:ref.league||"egy.1"}:null,
+      national:asString(p.strNationality)?{key:"",name:asString(p.strNationality),
+        nameAr:arabicName(asString(p.strNationality)),logoUrl:null,league:"fifa.friendly"}:null,
+      splits:[],
+      mainStats:(ref.goals!=null||ref.assists!=null||ref.matches!=null)
+        ? {label:(LEAGUE_BY_CODE.get(ref.league)||{}).nameAr||"",starts:ref.matches,
+           goals:ref.goals,assists:ref.assists} : null,
+      notes:["إحصائيات تفصيلية وتقييم اللاعب مش متاحين من مصدر البيانات للاعب ده."]
+    };
+  });
+}
+function fetchPlayerProfile(ref){
+  var attempts = [];
+  if (ref.athleteId) attempts.push(function(){ return fetchEspnPlayer(ref); });
+  if (ref.athlete365Id || (ref.league && (LEAGUE_BY_CODE.get(ref.league)||{}).source==="365"))
+    attempts.push(function(){ return fetch365Player(ref); });
+  attempts.push(function(){
+    /* Resolve an ESPN id by name for players tapped from other sources. */
+    return fetchJson("https://site.web.api.espn.com/apis/search/v2?query="
+      + encodeURIComponent(ref.name) + "&limit=5").then(function(data){
+      var found = null;
+      asArray(asRecord(data).results).map(asRecord).forEach(function(group){
+        if (group.type!=="player" || found) return;
+        asArray(group.contents).map(asRecord).forEach(function(c){
+          if (found || c.sport!=="soccer") return;
+          var pid = (asString(c.uid)||"").split("~a:")[1];
+          if (pid && normPlayerName(asString(c.displayName))===normPlayerName(ref.name))
+            found = Object.assign({},ref,{athleteId:pid,
+              league:ref.league || (LEAGUE_BY_CODE.has(asString(c.defaultLeagueSlug))
+                ? asString(c.defaultLeagueSlug) : null)});
+        });
+      });
+      if (!found) throw new Error("no espn player");
+      return fetchEspnPlayer(found);
+    });
+  });
+  if (!ref.athlete365Id) attempts.push(function(){ return fetch365Player(ref); });
+  attempts.push(function(){ return fetchTsdbPlayer(ref); });
+  function tryNext(i){
+    if (i>=attempts.length) return Promise.reject(new Error("no profile source"));
+    return attempts[i]().catch(function(){ return tryNext(i+1); });
+  }
+  return tryNext(0);
+}
+function posDot(position){
+  var p = String(position||"").toLowerCase();
+  if (/goalkeeper|حارس/.test(p)) return {x:50,y:88,label:"GK"};
+  if (/left back|ظهير أيسر/.test(p)) return {x:16,y:72,label:"LB"};
+  if (/right back|ظهير أيمن/.test(p)) return {x:84,y:72,label:"RB"};
+  if (/defen|centre-back|center back|مدافع|قلب دفاع/.test(p)) return {x:50,y:74,label:"CB"};
+  if (/defensive mid|وسط دفاعي/.test(p)) return {x:50,y:56,label:"DM"};
+  if (/left wing|جناح أيسر/.test(p)) return {x:16,y:24,label:"LW"};
+  if (/right wing|جناح أيمن/.test(p)) return {x:84,y:24,label:"RW"};
+  if (/attacking mid|وسط هجومي/.test(p)) return {x:50,y:36,label:"AM"};
+  if (/midfield|وسط/.test(p)) return {x:50,y:48,label:"CM"};
+  if (/forward|striker|مهاجم/.test(p)) return {x:50,y:16,label:"ST"};
+  return {x:50,y:48,label:"—"};
+}
+function playerScreenHTML(screen){
+  var ref = screen.player, d = screen.detail;
+  var html = '<div class="detail-top"><button type="button" class="back-btn" data-action="back">'
+    + icon("arrowRight",16) + 'رجوع</button></div>';
+  if (screen.loading && !d)
+    return html + '<p class="loading-msg">بنحمّل بروفايل '+esc(ref.name)+'…</p>';
+  if (screen.error && !d)
+    return html + '<div class="empty-msg"><p>مقدرناش نجيب بيانات اللاعب دلوقتي</p>'
+      + '<button type="button" class="retry-btn" data-action="retry-player">جرّب تاني</button></div>';
+  if (!d) return html;
+  var photo = d.headshot || playerImgSrc(ref);
+  var posAr = d.position ? positionAr(d.position) : null;
+  html += '<section class="hero pp-hero" aria-label="'+esc("بروفايل "+d.name)+'">'
+    + '<div class="pp-photo">' + (photo
+        ? '<img class="player-img" src="'+esc(photo)+'" alt="" data-player-key="'+esc(playerImgKey(ref))
+          + '" data-player-name="'+esc(d.name)+'"/>'
+        : esc((d.name||"?").slice(0,1))) + '</div>'
+    + '<h2 class="pp-name" dir="auto">'+esc(d.name)+'</h2>'
+    + '<p class="pp-sub">'+esc([posAr, d.nationality?arabicName(d.nationality):null,
+        d.jersey?"#"+d.jersey:null].filter(Boolean).join(" · "))+'</p>'
+    + '</section>';
+  function teamCard(label,team){
+    if (!team || !team.name) return "";
+    var inner = '<div class="pp-label">'+label+'</div><div class="pp-value">'
+      + crestHTML({key:team.key,name:team.name,nameAr:team.nameAr,logoUrl:team.logoUrl},30)
+      + '<span dir="auto">'+esc(team.nameAr||team.name)+'</span></div>';
+    if (team.key && team.league && LEAGUE_BY_CODE.has(team.league)){
+      registerTeam(team,team.league);
+      return '<button type="button" class="pp-card" data-action="open-team" data-team-key="'
+        + esc(team.key)+'" data-league="'+esc(team.league)+'">'+inner+'</button>';
+    }
+    return '<div class="pp-card">'+inner+'</div>';
+  }
+  html += '<div class="pp-grid">' + teamCard("النادي الحالي",d.club)
+    + teamCard("المنتخب",d.national) + '</div>';
+  var facts = [
+    ["العمر", d.age!=null ? d.age+" سنة" : null],
+    ["تاريخ الميلاد", d.dob],
+    ["الطول", d.heightCm ? d.heightCm+" سم" : null],
+    ["الوزن", d.weight],
+    ["القدم المفضلة", d.foot],
+    ["المركز", posAr]
+  ].filter(function(f){ return f[1]; });
+  if (facts.length){
+    html += '<section class="table-panel" style="margin-top:14px"><h3>بيانات اللاعب</h3>'
+      + '<div class="pp-grid" style="margin:0;padding:0 14px 14px">'
+      + facts.map(function(f){
+          return '<div class="pp-card" style="border:0;background:var(--surface-2)">'
+            + '<div class="pp-label">'+esc(f[0])+'</div><div class="pp-value" dir="auto">'
+            + esc(f[1])+'</div></div>';
+        }).join("") + '</div></section>';
+  }
+  if (d.mainStats){
+    var ms = d.mainStats;
+    html += '<section class="table-panel" style="margin-top:14px"><h3 dir="auto">'
+      + esc(ms.label||"إحصائيات الموسم")+'</h3><div style="padding:0 14px 16px">'
+      + '<div class="pp-stats">'
+      + '<div><div class="n">'+(ms.starts==null?"—":ms.starts)+'</div><div class="l">أساسي</div></div>'
+      + '<div><div class="n">'+(ms.goals==null?"—":ms.goals)+'</div><div class="l">أهداف</div></div>'
+      + '<div><div class="n">'+(ms.assists==null?"—":ms.assists)+'</div><div class="l">أسيست</div></div>'
+      + '<div><div class="n">'+(ms.shots==null?"—":ms.shots)+'</div><div class="l">تسديدات</div></div>'
+      + '</div></div></section>';
+  }
+  if (d.splits && d.splits.length>1){
+    html += '<section class="table-panel" style="margin-top:14px"><h3>إحصائياته في كل بطولة</h3>'
+      + '<table class="data"><thead><tr><th style="text-align:right;padding-inline-start:12px">البطولة</th>'
+      + '<th>أساسي</th><th>أهداف</th><th>أسيست</th><th>تسديدات</th><th>إنذار/طرد</th></tr></thead><tbody>'
+      + d.splits.map(function(sp){
+          var lg = sp.leagueSlug && LEAGUE_BY_CODE.get(sp.leagueSlug);
+          return '<tr><td style="padding-inline-start:12px" dir="auto">'
+            + esc(lg?lg.nameAr:sp.label)+'</td>'
+            + '<td class="num">'+(sp.starts==null?"—":sp.starts)+'</td>'
+            + '<td class="num hl-num">'+(sp.goals==null?"—":sp.goals)+'</td>'
+            + '<td class="num">'+(sp.assists==null?"—":sp.assists)+'</td>'
+            + '<td class="num">'+(sp.shots==null?"—":sp.shots)+'</td>'
+            + '<td class="num" dir="ltr">'+(sp.yellow==null?"—":sp.yellow)+'/'+(sp.red==null?"—":sp.red)+'</td></tr>';
+        }).join("") + '</tbody></table></section>';
+  }
+  var dot = posDot(d.position||ref.position);
+  html += '<section class="table-panel" style="margin-top:14px"><h3>مركزه في الملعب</h3>'
+    + '<div style="padding:0 14px 16px"><div class="pp-mini-pitch" role="img" aria-label="'
+    + esc("مركز اللاعب: "+(posAr||""))+'"><span class="pp-dot-pos" style="left:'
+    + dot.x+'%;top:'+dot.y+'%">'+esc(dot.label)+'</span></div>'
+    + (posAr?'<p class="dim" style="margin:10px 0 0">'+esc(posAr)+'</p>':"")
+    + '</div></section>';
+  var notes = (d.notes||[]).concat(["التقييم الرقمي للاعب مش متاح من مصادر البيانات الحالية، فمش بنعرض رقم مش مؤكد."]);
+  html += '<div class="notes-panel" style="margin-top:14px">'
+    + notes.map(function(n){ return '<p>'+esc(n)+'</p>'; }).join("")
+    + '<p>مصدر بيانات البروفايل: '+esc(d.source||"")+'</p></div>';
+  return html;
+}
+function loadPlayerDetail(screen){
+  var cached = playerCache.get(screen.player.key);
+  if (cached && Date.now()-cached.fetchedAt < 30*60*1000){
+    screen.detail = cached.detail; screen.loading=false; screen.error=null; return;
+  }
+  screen.loading = true;
+  fetchPlayerProfile(screen.player).then(function(detail){
+    playerCache.set(screen.player.key,{detail:detail,fetchedAt:Date.now()});
+    screen.detail = detail; screen.loading=false; screen.error=null;
+    if (state.stack[state.stack.length-1]===screen) renderPreservingScroll();
+  }).catch(function(){
+    screen.loading=false;
+    if (!screen.detail) screen.error="مقدرناش نجيب بيانات اللاعب دلوقتي";
+    if (state.stack[state.stack.length-1]===screen) renderPreservingScroll();
+  });
+}
+function openPlayer(ref){
+  var top = state.stack[state.stack.length-1];
+  if (top && top.kind==="player" && top.player.key===ref.key) return;
+  var screen = {kind:"player",player:ref,detail:null,loading:true,error:null};
+  pushScreen(screen);
+  loadPlayerDetail(screen);
+  renderPreservingScroll();
+}
+
 /* ---------- rendering + navigation ---------- */
 function render(){
   var app = document.getElementById("app");
@@ -4938,6 +5493,7 @@ function render(){
   if (top){
     var inner = top.kind==="match" ? matchScreenHTML(top)
       : top.kind==="team" ? teamScreenHTML(top)
+      : top.kind==="player" ? playerScreenHTML(top)
       : leagueScreenHTML(top);
     app.innerHTML = '<div class="wrap detail">' + inner
       + '<footer class="footer">النتايج من ESPN و365Scores</footer></div>';
@@ -5131,6 +5687,14 @@ document.addEventListener("click",function(ev){
       if (teamRef) openTeam(teamRef);
       break;
     }
+    case "open-player": {
+      var playerRef = playerRegistry.get(el.getAttribute("data-player-key"));
+      if (playerRef) openPlayer(playerRef);
+      break;
+    }
+    case "retry-player":
+      if (top && top.kind==="player"){ playerCache.delete(top.player.key); loadPlayerDetail(top); renderPreservingScroll(); }
+      break;
     case "open-league": {
       var league = LEAGUE_BY_CODE.get(el.getAttribute("data-code"));
       if (league) openLeague(league);
