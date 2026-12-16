@@ -2179,8 +2179,10 @@ function crest365(competitorId){
     : null;
 }
 function state365(statusGroup){
-  /* 1 = live, 2 = scheduled, 3 = postponed/cancelled-ish, 4 = ended */
-  return statusGroup===4 ? "post" : statusGroup===1 ? "in" : "pre";
+  /* 365Scores: 1 and 3 = live (3 seen 2026-12-16: 1st Half, 40'),
+     2 = scheduled, 4 = ended */
+  return statusGroup===4 ? "post"
+    : (statusGroup===1 || statusGroup===3) ? "in" : "pre";
 }
 function parse365Event(raw,league){
   var g = asRecord(raw);
@@ -2202,7 +2204,7 @@ function parse365Event(raw,league){
   if (st === "in"){
     minute = asString(g.gameTimeDisplay)
       || (typeof g.gameTime==="number" && g.gameTime>0 ? Math.floor(g.gameTime)+"'" : null);
-    if (/half/i.test(asString(g.statusText) || "")) minute = "HT";
+    if (/half[ -]?time/i.test(asString(g.statusText) || "")) minute = "HT";
   }
   return {
     pens: /penalt/i.test(asString(g.statusText) || ""),
@@ -2894,7 +2896,7 @@ function fetch365Detail(eventId){
     if (st === "in"){
       minute = asString(g.gameTimeDisplay)
         || (typeof g.gameTime==="number" && g.gameTime>0 ? Math.floor(g.gameTime)+"'" : null);
-      if (/half/i.test(asString(g.statusText) || "")) minute = "HT";
+      if (/half[ -]?time/i.test(asString(g.statusText) || "")) minute = "HT";
     }
     var membersById = new Map();
     asArray(g.members).map(asRecord).forEach(function(m){
