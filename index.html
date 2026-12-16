@@ -179,9 +179,9 @@ header{position:relative;z-index:5}
   0%,55%,100%{opacity:0;transform:scale(.5) rotate(0deg)}
   38%{opacity:1;transform:scale(1.25) rotate(35deg)}
   46%{opacity:.35;transform:scale(.8) rotate(55deg)}}
-.icon-btn{display:flex;align-items:center;justify-content:center;width:42px;min-height:46px;flex-shrink:0;border-radius:var(--radius);background:var(--surface);color:var(--dim);transition:color .15s,background .15s}
-.icon-btn:hover{color:var(--text)}
-.icon-btn.active{background:var(--accent);color:var(--on-accent)}
+.icon-btn{display:flex;align-items:center;justify-content:center;width:38px;min-height:40px;flex-shrink:0;border-radius:11px;background:#221e16;color:#f5f0e6;transition:color .15s,background .15s}
+.icon-btn:hover{color:#fff}
+.icon-btn.active{background:#14110a;color:#ffd166;box-shadow:inset 0 0 0 1.5px #ffd166}
 .icon-btn:disabled{opacity:.5}
 .spin{animation:vamos-spin .8s linear infinite}
 @keyframes vamos-spin{to{transform:rotate(360deg)}}
@@ -209,19 +209,24 @@ header{position:relative;z-index:5}
 .status-note{margin-top:10px;font-size:12px;color:var(--dim)}
 .loading-msg{padding:64px 0;text-align:center;color:var(--dim)}
 .retry-btn{margin-top:16px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:700;padding:10px 22px;min-height:44px}
-/* day strip + calendar button */
-.day-row{display:flex;gap:8px;margin-top:16px;align-items:stretch}
-.cal-btn{width:60px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  border-radius:var(--radius);background:var(--surface);color:var(--dim);font-size:11px;font-weight:700;min-height:46px;padding:5px 6px}
-.cal-btn:hover{color:var(--text)}
-.cal-btn.active{background:var(--accent);color:var(--on-accent)}
-.day-strip{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;flex:1;min-width:0;padding-bottom:4px;margin-inline-end:-16px;padding-inline-end:16px}
-.day-btn{width:84px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;border-radius:var(--radius);
-  padding:5px 8px;background:var(--surface);color:var(--dim);min-height:46px;justify-content:center;gap:1px}
-.day-btn .d-top{font-size:14px;font-weight:700}
-.day-btn .d-bottom{font-size:12px;font-variant-numeric:tabular-nums}
-.day-btn:hover{color:var(--text)}
-.day-btn.active{background:var(--accent);color:var(--on-accent)}
+/* day strip + calendar button: gold Vamos outline, compact (v27) */
+.day-row{display:flex;gap:5px;margin-top:12px;align-items:stretch;background:#14110a;
+  border:1px solid rgba(255,209,102,.55);border-radius:16px;padding:5px}
+.cal-btn{width:52px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  border-radius:11px;background:#221e16;color:#f5f0e6;font-size:10.5px;font-weight:700;min-height:40px;padding:3px 2px}
+.cal-btn svg{color:#ffd166}
+.cal-btn:hover{color:#fff}
+.cal-btn.active{background:#14110a;color:#ffd166;box-shadow:inset 0 0 0 1.5px #ffd166}
+.day-strip{display:flex;gap:5px;overflow-x:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;flex:1;min-width:0;scroll-snap-type:x proximity}
+.day-btn{position:relative;flex:0 0 calc((100% - 10px)/3);scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;border-radius:11px;
+  padding:3px 2px;background:#221e16;color:#f5f0e6;min-height:40px;justify-content:center;gap:0}
+.day-btn .d-top{font-size:11.5px;font-weight:700;white-space:nowrap;line-height:1.25}
+.day-btn .d-bottom{font-size:10px;color:#afa58f;font-variant-numeric:tabular-nums;line-height:1.25}
+.day-btn:hover{color:#fff}
+.day-btn.active{background:#14110a;color:#ffd166;box-shadow:inset 0 0 0 1.5px #ffd166}
+.day-btn.active .d-bottom{color:#ffebc8}
+.day-live-dot{position:absolute;top:4px;inset-inline-start:5px;width:7px;height:7px;border-radius:999px;background:#ef4444}
+.search-btn{width:46px}
 .custom-date-bar{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;
   border-radius:var(--radius);background:var(--surface);padding:10px 16px;font-size:14px;font-weight:700}
 .custom-date-bar .cd-label{display:flex;align-items:center;gap:8px}
@@ -636,7 +641,7 @@ tr.highlight .rank{color:var(--accent)}
   /* day strip fills the column; all 8 days fit at desktop width */
   .day-row{margin-top:22px}
   .day-strip{margin-inline-end:0;padding-inline-end:0;padding-bottom:0}
-  .day-btn{flex:1 0 66px;width:auto;padding:6px 2px}
+  .day-btn{flex:1 0 58px;width:auto;padding:6px 2px}
   .day-btn .d-top{font-size:13.5px;white-space:nowrap}
   /* filters + status centered under the strip */
   .filters{justify-content:center}
@@ -1473,7 +1478,7 @@ const LEAGUE_LOGOS = {
 };
 const LEAGUE_BY_CODE = new Map(LEAGUES.map(function(l){return [l.code,l];}));
 const CAIRO = "Africa/Cairo";
-const WINDOW_DAYS = 8;
+const WINDOW_DAYS = 9; /* امبارح لحد أسبوع قدام */
 
 function leagueTheme(code){ return LEAGUE_THEMES[code] || DEFAULT_LEAGUE_THEME; }
 function arabicName(name){ return ARABIC_NAMES[name] || name; }
@@ -1516,7 +1521,7 @@ function dayLabel(dateStr,today){
   var weekday = new Intl.DateTimeFormat("ar-EG-u-nu-latn",{timeZone:CAIRO,weekday:"long"}).format(d);
   var dayMonth = new Intl.DateTimeFormat("ar-EG-u-nu-latn",{timeZone:CAIRO,day:"numeric",month:"numeric"}).format(d);
   var diff = Math.round((new Date(dateStr+"T12:00:00Z").getTime() - new Date(today+"T12:00:00Z").getTime())/86400000);
-  return { top: diff===0 ? "اليوم" : diff===1 ? "بكرة" : weekday, bottom: dayMonth };
+  return { top: diff===-1 ? "امبارح" : diff===0 ? "اليوم" : diff===1 ? "غدًا" : weekday, bottom: dayMonth };
 }
 function fullDateLabel(dateStr){
   return new Intl.DateTimeFormat("ar-EG-u-nu-latn",{timeZone:CAIRO,weekday:"long",day:"numeric",month:"long",year:"numeric"})
@@ -1608,7 +1613,7 @@ var state = {
   pinHintMatchId: null,
   deferredInstall: null
 };
-state.days = Array.from({length:WINDOW_DAYS},function(_,i){ return addDays(state.today,i); });
+state.days = Array.from({length:WINDOW_DAYS},function(_,i){ return addDays(state.today,i-1); });
 var detailCache = new Map();
 var teamCache = new Map();
 var leagueCache = new Map();
@@ -2274,7 +2279,7 @@ function mergeMatches(existing,fresh,keep){
   return Array.from(byId.values()).sort(function(a,b){ return a.kickoff.localeCompare(b.kickoff); });
 }
 function inWindow(m){
-  return m.cairoDate >= state.today && m.cairoDate <= state.days[WINDOW_DAYS-1];
+  return m.cairoDate >= state.days[0] && m.cairoDate <= state.days[WINDOW_DAYS-1];
 }
 function saveSnapshot(){
   storeSet("vamos:snapshot",{windowStart:state.today,fetchedAt:Date.now(),matches:state.matches});
@@ -2313,7 +2318,7 @@ function scheduleLoadRetry(){
 /* Today first (so the app opens fast), then the rest of the week. */
 function loadWindow(force,todayOnly){
   state.today = cairoDateOf(new Date());
-  state.days = Array.from({length:WINDOW_DAYS},function(_,i){ return addDays(state.today,i); });
+  state.days = Array.from({length:WINDOW_DAYS},function(_,i){ return addDays(state.today,i-1); });
   var cached = storeGet("vamos:snapshot",null);
   var cacheFresh = false;
   if (!force && cached && Array.isArray(cached.matches)
@@ -2339,7 +2344,9 @@ function loadWindow(force,todayOnly){
         todayJobs.push({leagueCode:league.code,run:function(){ return fetchEspnDay(league,d); }});
       });
     } else {
-      todayJobs.push({leagueCode:league.code,optional:true,run:function(){ return fetchLeagueDay(league,state.today); }});
+      [addDays(state.today,-1),state.today].forEach(function(d){
+        todayJobs.push({leagueCode:league.code,optional:true,run:function(){ return fetchLeagueDay(league,d); }});
+      });
     }
   });
   todayJobs = sortJobsByPriority(todayJobs);
@@ -2379,7 +2386,7 @@ function loadWindow(force,todayOnly){
     render();
     if (todayOnly || (cacheFresh && state.weekLoaded)) return null;
     var weekJobs = [];
-    for (var wi=1;wi<WINDOW_DAYS;wi++){
+    for (var wi=1;wi<WINDOW_DAYS-1;wi++){
       LEAGUES.forEach(function(league){
         (function(league,d){
           weekJobs.push({leagueCode:league.code,date:d,optional:league.source!=="espn",run:function(){
@@ -2397,7 +2404,7 @@ function loadWindow(force,todayOnly){
     });
     return fetchJobs(weekJobs,onPartial).then(function(res2){
       state.matches = mergeMatches(state.matches,res2.matches.filter(inWindow),function(m){
-        return inWindow(m) && (res2.failures > 0 || m.cairoDate === state.today);
+        return inWindow(m) && (res2.failures > 0 || m.cairoDate <= state.today);
       });
       if (res2.failures < res2.jobs) state.weekLoaded = true;
       state.asOf = new Date().toISOString();
@@ -4386,7 +4393,7 @@ function homeMatchesHTML(){
   var day = currentDay();
   var searching = !!state.search.trim() && !customActive();
   var base = customActive() ? (state.customMatches || [])
-    : searching ? state.matches
+    : searching ? state.matches.filter(function(m){ return m.cairoDate>=state.today; })
     : state.matches.filter(function(m){ return m.cairoDate===day; });
   var q = normalizeSearchText(state.search);
   var dayMatches = base.filter(function(m){
@@ -4501,25 +4508,27 @@ function matchesTabHTML(){
   }
   html += '<div class="day-row">'
     + '<button type="button" class="cal-btn'+(customActive()?" active":"")+'" data-action="open-calendar" '
-    + 'aria-label="النتيجة، اختار أي يوم وأي شهر" aria-haspopup="dialog">'
-    + icon("calendar",21) + '<span>نتيجة</span></button>'
+    + 'aria-label="التقويم، اختار أي يوم وأي شهر" aria-haspopup="dialog">'
+    + icon("calendar",17) + '<span>تقويم</span></button>'
     + '<div class="day-strip no-scrollbar" role="tablist" aria-label="اختار اليوم">';
+  var liveToday = state.matches.some(function(m){ return m.cairoDate===state.today && m.state==="in"; });
   state.days.forEach(function(d){
     var label = dayLabel(d,state.today);
     var active = !customActive() && d===day;
     html += '<button type="button" role="tab" aria-selected="'+active+'" class="day-btn'+(active?" active":"")+'" '
       + 'data-action="pick-day" data-date="'+d+'">'
+      + (d===state.today && liveToday ? '<span class="day-live-dot" aria-label="في ماتشات شغالة دلوقتي"></span>' : '')
       + '<span class="d-top">'+esc(label.top)+'</span>'
       + '<span class="d-bottom">'+esc(label.bottom)+'</span></button>';
   });
   html += '</div>'
-    + '<button type="button" class="icon-btn'+((state.searchOpen||state.search)?" active":"")+'" '
-    + 'data-action="toggle-search" aria-label="دوّر على نادي أو منتخب أو دوري أو بطولة" aria-expanded="'+state.searchOpen+'">'
-    + icon(state.searchOpen?"x":"search",18) + '</button>'
+    + '<button type="button" class="cal-btn search-btn'+((state.searchOpen||state.search)?" active":"")+'" '
+    + 'data-action="toggle-search" aria-label="بحث، دوّر على نادي أو منتخب أو دوري أو بطولة" aria-expanded="'+state.searchOpen+'">'
+    + icon(state.searchOpen?"x":"search",16) + '<span>بحث</span></button>'
     + '<button type="button" class="icon-btn" data-action="refresh" '
     + 'aria-label="حدّث النتايج" ' + (state.refreshing ? 'disabled ' : '') + '>'
     + '<span class="' + (state.refreshing ? "spin" : "") + '" style="display:flex">'
-    + icon("refresh",18) + '</span></button></div>';
+    + icon("refresh",17) + '</span></button></div>';
   if (state.searchOpen){
     html += '<div class="search-box">'+icon("search",16)
       + '<label class="sr-only" for="team-search">دوّر على نادي أو منتخب أو دوري أو بطولة</label>'
@@ -4648,10 +4657,10 @@ function calendarHTML(){
   var leadBlanks = (firstWeekday+1)%7;
   var daysInMonth = new Date(Date.UTC(view.year,view.month+1,0)).getUTCDate();
   var weekdayHeads = ["السبت","الأحد","الاتنين","الثلاثاء","الأربعاء","الخميس","الجمعة"];
-  var html = '<div class="modal-backdrop" data-action="close-calendar" role="dialog" aria-modal="true" aria-label="النتيجة، اختار أي يوم وأي شهر">'
+  var html = '<div class="modal-backdrop" data-action="close-calendar" role="dialog" aria-modal="true" aria-label="التقويم، اختار أي يوم وأي شهر">'
     + '<div class="modal-sheet" data-stop="1">'
     + '<div class="modal-head"><h2>'+icon("calendar",19)+'اختار تاريخ</h2>'
-    + '<button type="button" class="modal-close" data-action="close-calendar" aria-label="اقفل النتيجة">'+icon("x",17)+'</button></div>'
+    + '<button type="button" class="modal-close" data-action="close-calendar" aria-label="اقفل التقويم">'+icon("x",17)+'</button></div>'
     + '<div class="cal-nav">'
     + '<button type="button" class="cal-arrow" data-action="cal-prev" aria-label="الشهر اللي قبله">'+icon("chevronRight",19)+'</button>'
     + '<div class="cal-selects">'
@@ -5691,7 +5700,7 @@ function leagueScreenHTML(screen){
       + (preview && played.length>3
         ? '<button type="button" class="show-all" data-action="league-view" data-view="matches">شوف كل النتائج ('+played.length+')</button>' : "")
       + '</section>'
-      + '<p class="dim" style="font-size:12px;line-height:1.8;margin:0">الماتشات اللي ظاهرة هنا بتاعة اليوم والأسبوع الجاي. أي يوم تاني تقدر تشوفه من النتيجة في شاشة الماتشات.</p>'
+      + '<p class="dim" style="font-size:12px;line-height:1.8;margin:0">الماتشات اللي ظاهرة هنا بتاعة اليوم والأسبوع الجاي. أي يوم تاني تقدر تشوفه من التقويم في شاشة الماتشات.</p>'
       + '</div>';
     return html;
   }
